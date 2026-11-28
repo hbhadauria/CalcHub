@@ -1,5 +1,6 @@
 package com.hsb.calchub.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -50,10 +51,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hsb.calchub.R
 import com.hsb.calchub.data.repository.RecentCalculation
 import com.hsb.calchub.di.LocalAppContainer
 import com.hsb.calchub.domain.model.Calculator
@@ -62,8 +66,8 @@ import com.hsb.calchub.domain.model.allCalculators
 import com.hsb.calchub.domain.model.categoryForRoute
 import com.hsb.calchub.ui.components.MiniGrowthSparkline
 import com.hsb.calchub.ui.components.MorphingPolygonBadge
-import com.hsb.calchub.ui.components.NeonCard
-import com.hsb.calchub.ui.components.NeonSearch
+import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.CalcHubSearch
 import com.hsb.calchub.ui.components.OdometerText
 import com.hsb.calchub.ui.components.floatingNavBottomPadding
 import com.hsb.calchub.ui.components.label
@@ -75,20 +79,20 @@ import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 
 private data class CategoryOrbItem(
     val category: CalculatorCategory?,
-    val label: String,
+    @StringRes val labelRes: Int,
     val icon: ImageVector,
     val palette: CategoryAccentPalette
 )
 
 private val HOME_ORBS = listOf(
-    CategoryOrbItem(null, "All", Icons.Rounded.Apps, CategoryPalettes.All),
-    CategoryOrbItem(CalculatorCategory.POPULAR, "Popular", Icons.Rounded.Whatshot, CategoryPalettes.All),
-    CategoryOrbItem(CalculatorCategory.INVESTMENT, "Invest", Icons.AutoMirrored.Rounded.TrendingUp, CategoryPalettes.Investment),
-    CategoryOrbItem(CalculatorCategory.LOAN, "Loan", Icons.Rounded.AccountBalance, CategoryPalettes.Loan),
-    CategoryOrbItem(CalculatorCategory.TAX, "Tax", Icons.AutoMirrored.Rounded.ReceiptLong, CategoryPalettes.Tax),
-    CategoryOrbItem(CalculatorCategory.RETIREMENT, "Retire", Icons.Rounded.Elderly, CategoryPalettes.Retirement),
-    CategoryOrbItem(CalculatorCategory.TRADING, "Trade", Icons.AutoMirrored.Rounded.ShowChart, CategoryPalettes.Trading),
-    CategoryOrbItem(CalculatorCategory.OTHER, "Other", Icons.Rounded.Calculate, CategoryPalettes.Other)
+    CategoryOrbItem(null, R.string.orb_all, Icons.Rounded.Apps, CategoryPalettes.All),
+    CategoryOrbItem(CalculatorCategory.POPULAR, R.string.category_popular, Icons.Rounded.Whatshot, CategoryPalettes.All),
+    CategoryOrbItem(CalculatorCategory.INVESTMENT, R.string.orb_invest, Icons.AutoMirrored.Rounded.TrendingUp, CategoryPalettes.Investment),
+    CategoryOrbItem(CalculatorCategory.LOAN, R.string.category_loan, Icons.Rounded.AccountBalance, CategoryPalettes.Loan),
+    CategoryOrbItem(CalculatorCategory.TAX, R.string.category_tax, Icons.AutoMirrored.Rounded.ReceiptLong, CategoryPalettes.Tax),
+    CategoryOrbItem(CalculatorCategory.RETIREMENT, R.string.orb_retire, Icons.Rounded.Elderly, CategoryPalettes.Retirement),
+    CategoryOrbItem(CalculatorCategory.TRADING, R.string.orb_trade, Icons.AutoMirrored.Rounded.ShowChart, CategoryPalettes.Trading),
+    CategoryOrbItem(CalculatorCategory.OTHER, R.string.category_other, Icons.Rounded.Calculate, CategoryPalettes.Other)
 )
 
 /**
@@ -104,6 +108,7 @@ fun HomeScreen(
     val favoritesRepository = appContainer.favoritesRepository
 
     val tokens = LocalCalcHubTokens.current
+    val resources = LocalResources.current
     val favorites by favoritesRepository.favorites.collectAsStateWithLifecycle()
     val lastUsed by appContainer.userDataRepository.lastUsed.collectAsStateWithLifecycle()
 
@@ -114,7 +119,7 @@ fun HomeScreen(
         allCalculators.groupingBy { it.category }.eachCount()
     }
 
-    val filteredCalculators = remember(searchQuery, selectedCategory) {
+    val filteredCalculators = remember(searchQuery, selectedCategory, resources) {
         allCalculators.filter { calc ->
             val matchesCat = when (selectedCategory) {
                 null -> true
@@ -125,7 +130,7 @@ fun HomeScreen(
             val matchesQuery = q.isEmpty() ||
                 calc.name.contains(q, ignoreCase = true) ||
                 calc.subtitle.contains(q, ignoreCase = true) ||
-                calc.category.label().contains(q, ignoreCase = true) ||
+                calc.category.label(resources).contains(q, ignoreCase = true) ||
                 calc.formula.contains(q, ignoreCase = true) ||
                 calc.route.contains(q, ignoreCase = true)
             matchesCat && matchesQuery
@@ -157,7 +162,7 @@ fun HomeScreen(
         }
 
         item(key = "search_bar") {
-            NeonSearch(
+            CalcHubSearch(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it }
             )
@@ -168,14 +173,14 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(vertical = 2.dp)
             ) {
-                items(HOME_ORBS, key = { it.label }) { orb ->
+                items(HOME_ORBS, key = { it.labelRes }) { orb ->
                     val count = when (orb.category) {
                         null -> allCalculators.size
                         CalculatorCategory.POPULAR -> allCalculators.count { it.isPopular }
                         else -> countsByCategory[orb.category] ?: 0
                     }
                     MorphingPolygonBadge(
-                        label = orb.label,
+                        label = stringResource(orb.labelRes),
                         icon = orb.icon,
                         selected = selectedCategory == orb.category,
                         shapeType = shapeTypeForCategory(orb.category),
@@ -196,7 +201,11 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = selectedCategory?.label() ?: if (searchQuery.isBlank()) "All Calculators" else "Matching Results",
+                    text = selectedCategory?.label() ?: if (searchQuery.isBlank()) {
+                        stringResource(R.string.home_all_calculators)
+                    } else {
+                        stringResource(R.string.home_matching_results)
+                    },
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = tokens.inkPrimary
                 )
@@ -204,9 +213,13 @@ fun HomeScreen(
                     shape = RoundedCornerShape(999.dp),
                     color = tokens.surfaceContainer
                 ) {
-                    val toolsCountLabel = if (filteredCalculators.size > 40) "40+" else filteredCalculators.size.toString()
+                    val toolsCountLabel = if (filteredCalculators.size > 40) {
+                        stringResource(R.string.home_count_40_plus)
+                    } else {
+                        filteredCalculators.size.toString()
+                    }
                     Text(
-                        text = "$toolsCountLabel tools",
+                        text = stringResource(R.string.home_tools_badge, toolsCountLabel),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             fontFeatureSettings = "tnum"
@@ -220,7 +233,7 @@ fun HomeScreen(
 
         if (filteredCalculators.isEmpty()) {
             item(key = "empty_search") {
-                NeonCard(modifier = Modifier.fillMaxWidth()) {
+                CalcHubCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -229,12 +242,12 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "No matching calculators",
+                            text = stringResource(R.string.home_no_matching_title),
                             style = MaterialTheme.typography.titleMedium,
                             color = tokens.inkPrimary
                         )
                         Text(
-                            text = "Try \"SIP\", \"Tax\", \"EMI\", or clear filters.",
+                            text = stringResource(R.string.home_no_matching_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = tokens.inkSecondary
                         )
@@ -336,7 +349,7 @@ private fun ContinueHeroBanner(
                                 )
                         )
                         Text(
-                            text = "CONTINUE · ${cat.label().uppercase()}",
+                            text = stringResource(R.string.home_continue_header, cat.label().uppercase()),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = tokens.inkSecondary
                         )
@@ -352,7 +365,7 @@ private fun ContinueHeroBanner(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "Resume",
+                                text = stringResource(R.string.home_resume),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = tokens.onAccent
                             )
@@ -638,7 +651,11 @@ private fun CalculatorFavoriteButton(
     ) {
         Icon(
             imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-            contentDescription = if (isFavorite) "Remove $calculatorName from favorites" else "Save $calculatorName to favorites",
+            contentDescription = if (isFavorite) {
+                stringResource(R.string.home_fav_remove_cd, calculatorName)
+            } else {
+                stringResource(R.string.home_fav_add_cd, calculatorName)
+            },
             tint = if (isFavorite) activeTint else tokens.inkMuted,
             modifier = Modifier.size(18.dp)
         )

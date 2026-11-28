@@ -43,6 +43,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".dev"
+        }
         release {
             // Enables code shrinking, obfuscation, and optimization
             isMinifyEnabled = true

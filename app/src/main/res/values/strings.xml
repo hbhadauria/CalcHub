@@ -1,4 +1,236 @@
 <resources>
     <string name="app_name">CalcHub</string>
+    <string name="brand_name" translatable="false">CalcHub</string>
 
+    <!-- Shared actions -->
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_got_it">Got it</string>
+    <string name="action_save">Save</string>
+    <string name="action_share">Share</string>
+
+    <!-- Categories & Orbs -->
+    <string name="category_popular">Popular</string>
+    <string name="category_investment">Investment</string>
+    <string name="category_loan">Loan</string>
+    <string name="category_tax">Tax</string>
+    <string name="category_retirement">Retirement</string>
+    <string name="category_trading">Trading</string>
+    <string name="category_other">Other</string>
+    <string name="orb_all">All</string>
+    <string name="orb_invest">Invest</string>
+    <string name="orb_retire">Retire</string>
+    <string name="orb_trade">Trade</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_saved">Saved</string>
+    <string name="nav_tools">Tools</string>
+
+    <!-- Hub header -->
+    <string name="hub_subtitle">40+ Financial Calculators</string>
+    <string name="hub_offline_badge">Offline</string>
+    <string name="hub_offline_badge_cd">Offline privacy status</string>
+    <string name="hub_theme_button_cd">Customize appearance and theme</string>
+
+    <!-- Home screen -->
+    <string name="home_all_calculators">All Calculators</string>
+    <string name="home_matching_results">Matching Results</string>
+    <string name="home_count_40_plus">40+</string>
+    <string name="home_tools_badge">%1$s tools</string>
+    <string name="home_no_matching_title">No matching calculators</string>
+    <string name="home_no_matching_subtitle">Try \"SIP\", \"Tax\", \"EMI\", or clear filters.</string>
+    <string name="home_continue_header">CONTINUE · %1$s</string>
+    <string name="home_resume">Resume</string>
+    <string name="home_fav_remove_cd">Remove %1$s from favorites</string>
+    <string name="home_fav_add_cd">Save %1$s to favorites</string>
+
+    <!-- Favorites screen -->
+    <string name="favorites_title">Saved Calculators</string>
+    <string name="favorites_subtitle">Pinned locally on device for instant access</string>
+    <string name="favorites_pinned_count">%1$d pinned</string>
+    <string name="favorites_search_placeholder">Search saved calculators...</string>
+    <string name="favorites_empty_title">No favorites pinned yet</string>
+    <string name="favorites_empty_body">Tap the heart on any calculator card or pin the top 4 daily essentials right away.</string>
+    <string name="favorites_pin_essentials">Pin Essentials (SIP, EMI, Tax, PPF)</string>
+    <string name="favorites_no_match">No pinned calculator matches \"%1$s\".</string>
+    <string name="favorites_category_subtitle">%1$s · %2$s</string>
+    <string name="favorites_unpin_cd">Unpin %1$s</string>
+
+    <!-- Tools Lab screen -->
+    <string name="tools_tab_utilities">Utilities</string>
+    <string name="tools_tab_compare">Compare</string>
+    <string name="tools_tab_vault">Vault</string>
+    <string name="tools_tab_formulas">Formulas</string>
+    <string name="tools_title">Tools Lab</string>
+    <string name="tools_subtitle">Quick utilities, strategy compare, local vault &amp; 40+ formulas</string>
+    <string name="tools_inr_units_title">INR Units &amp; Indian Words</string>
+    <string name="tools_amount_inr">Amount (INR)</string>
+    <string name="tools_lakhs">Lakhs</string>
+    <string name="tools_crores">Crores</string>
+    <string name="tools_millions">Millions (Intl)</string>
+    <string name="tools_usd_approx">USD (approx ₹84/$)</string>
+    <string name="tools_rule72_title">Rule of 72 · 114 · 144 &amp; Real Return</string>
+    <string name="tools_nominal_return">Nominal Annual Return</string>
+    <string name="tools_years_decimal">%1$.1f yrs</string>
+    <string name="tools_2x_money">2× Money</string>
+    <string name="tools_3x_money">3× Money</string>
+    <string name="tools_4x_money">4× Money</string>
+    <string name="tools_expected_inflation">Expected Inflation</string>
+    <string name="tools_real_return_label">Inflation-Adjusted Real Return</string>
+    <string name="tools_real_return_per_year">%1$s / yr</string>
+    <string name="tools_real_return_example">Example: %1$s grows at %2$s real purchasing power.</string>
+    <string name="tools_compare_title">SIP vs Home Loan Prepay</string>
+    <string name="tools_compare_sip_leads">SIP leads</string>
+    <string name="tools_compare_prepay_leads">Prepay leads</string>
+    <string name="tools_compare_sip_wins">Investing beats prepaying by %1$s</string>
+    <string name="tools_compare_prepay_wins">Prepaying loan beats SIP by %1$s</string>
+    <string name="tools_compare_invest_via_sip">Invest via SIP</string>
+    <string name="tools_compare_gain_format">+%1$s gain</string>
+    <string name="tools_compare_prepay_loan">Prepay Home Loan</string>
+    <string name="tools_compare_int_saved">%1$s int. saved</string>
+    <string name="tools_compare_principal_contributed">Total Principal Contributed</string>
+    <string name="tools_compare_open_sip">Open SIP</string>
+    <string name="tools_compare_home_loan">Home Loan</string>
+    <string name="tools_monthly_surplus">Monthly Surplus</string>
+    <string name="tools_sip_return_rate">SIP Return Rate</string>
+    <string name="tools_home_loan_rate">Home Loan Rate</string>
+    <string name="tools_vault_saved_count">Saved Scenarios (%1$d)</string>
+    <string name="tools_vault_reset_presets">Reset Presets</string>
+    <string name="tools_vault_empty_title">Your scenario vault is empty</string>
+    <string name="tools_vault_empty_body">Tap the Save bookmark inside any calculator to snapshot scenarios offline.</string>
+    <string name="tools_vault_restore_defaults">Restore 4 Default Scenarios</string>
+    <string name="tools_vault_delete_cd">Delete %1$s</string>
+    <string name="tools_formulas_search">Search 40+ financial formulas (FV, EMI, XIRR...)</string>
+    <string name="tools_formulas_all_count">All 40+</string>
+    <string name="tools_formulas_try">Try</string>
+    <string name="tools_words_zero_rupees">Zero Rupees</string>
+    <string name="tools_words_crore">%1$d Crore</string>
+    <string name="tools_words_lakh">%1$d Lakh</string>
+    <string name="tools_words_thousand">%1$d Thousand</string>
+    <string name="tools_words_rupees">%1$s Rupees</string>
+
+    <!-- Scaffold, Search & Header -->
+    <string name="scaffold_category_calculator">%1$s Calculator</string>
+    <string name="scaffold_share_default">%1$s — CalcHub\n%2$s%3$s\nCalculated 100%% offline with CalcHub</string>
+    <string name="scaffold_share_formula_line">\nFormula: %1$s</string>
+    <string name="scaffold_recent_ready">Ready</string>
+    <string name="scaffold_recent_secondary">Live offline calculation</string>
+    <string name="scaffold_saved_status">Saved</string>
+    <string name="scaffold_saved_snackbar">Saved %1$s to Vault</string>
+    <string name="scaffold_share_subject">%1$s — CalcHub</string>
+    <string name="scaffold_share_chooser">Share calculation</string>
+    <string name="scaffold_share_cd">Share calculation summary</string>
+    <string name="scaffold_save_to_vault_cd">Save scenario to Vault</string>
+    <string name="search_placeholder_default">Search 40+ calculators (SIP, Tax, EMI...)</string>
+    <string name="search_icon_cd">Search</string>
+    <string name="search_clear_cd">Clear search</string>
+    <string name="header_remove_saved_cd">Remove from Saved</string>
+    <string name="header_add_saved_cd">Add to Saved</string>
+
+    <!-- Shared Components, Charts & Appearance / Privacy / About -->
+    <string name="component_range_adjust">Will adjust to range %1$s–%2$s</string>
+    <string name="component_value_input_cd">%1$s value input</string>
+    <string name="component_slider_cd">%1$s slider</string>
+    <string name="component_result_a11y">%1$s %2$s. %3$s %4$s. %5$s %6$s</string>
+    <string name="component_inflation_subtitle">Discount maturity to today\'s purchasing power</string>
+    <string name="component_inflation_tooltip_term">What is Inflation Adjustment?</string>
+    <string name="component_inflation_tooltip_body">Converts future maturity into today\'s purchasing power so you see what your money will really buy.</string>
+    <string name="component_inflation_card_title">TODAY\'S VALUE (INFLATION-ADJUSTED)</string>
+    <string name="component_inflation_badge_format">%1$s / yr · %2$sy</string>
+    <string name="component_nominal_maturity">Nominal Maturity</string>
+    <string name="component_real_gain">Real Gain vs. Invested</string>
+    <string name="component_tooltip_hide_cd">Hide explanation for %1$s</string>
+    <string name="component_tooltip_explain_cd">Explain %1$s</string>
+    <string name="component_orb_click_label">%1$s category</string>
+    <string name="component_orb_count_cd">%1$s, %2$s calculators</string>
+
+    <string name="chart_total">Total</string>
+    <string name="chart_donut_summary_prefix">%1$s %2$s.&#160;</string>
+    <string name="chart_donut_summary_segment">%1$s: %2$s.&#160;</string>
+    <string name="chart_legend_item">%1$s (%2$d%%)</string>
+    <string name="chart_yr_prefix_value">Yr %1$d · %2$s</string>
+    <string name="chart_drag_to_scrub">Drag curve to scrub</string>
+    <string name="chart_yr_label">Yr %1$d</string>
+    <string name="chart_loan_year_breakdown">Yr %1$d: P %2$s · I %3$s</string>
+    <string name="chart_crossover_badge">Crossover Yr %1$d</string>
+    <string name="chart_loan_amortization_title">Yearly Principal vs Interest</string>
+    <string name="chart_crossover_banner">From Year %1$d you pay more principal than interest</string>
+    <string name="chart_fire_timeline_title">Life Timeline (Age 18–85)</string>
+    <string name="chart_fire_timeline_badge">Save %1$dy · Retire %2$dy</string>
+    <string name="chart_fire_now_age">Now %1$d</string>
+    <string name="chart_fire_retire_at">Retire @ %1$d</string>
+    <string name="chart_fire_end_age">Age 85</string>
+
+    <string name="theme_sheet_title">Appearance &amp; Theme</string>
+    <string name="theme_sheet_subtitle">Choose your preferred style and color mode</string>
+    <string name="theme_close_cd">Close theme sheet</string>
+    <string name="theme_section_style">STYLE</string>
+    <string name="theme_section_color_mode">COLOR MODE</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_privacy_subtitle">All calculations and saved plans stay on your phone</string>
+    <string name="theme_about_subtitle">Version, disclaimer &amp; rate app</string>
+    <string name="theme_gradient_aurora_note">Background gradients apply to Aurora style.</string>
+    <string name="theme_section_gradient">BACKGROUND GRADIENT</string>
+    <string name="theme_gradient_matches">Matches each calculator</string>
+    <string name="theme_selected_skin_cd">Selected skin</string>
+
+    <string name="privacy_title">Private &amp; Works Offline</string>
+    <string name="privacy_bullet1_title">No Internet Required</string>
+    <string name="privacy_bullet1_detail" formatted="false">Every calculator works 100% offline, anytime.</string>
+    <string name="privacy_bullet2_title">No Tracking or Ads</string>
+    <string name="privacy_bullet2_detail">CalcHub never collects personal data, usage history, or analytics.</string>
+    <string name="privacy_bullet3_title">Saved on Your Phone</string>
+    <string name="privacy_bullet3_detail">Your pinned calculators, theme, and saved plans stay privately on your device.</string>
+
+    <string name="about_title">About CalcHub</string>
+    <string name="about_version_badge">v%1$s</string>
+    <string name="about_body" formatted="false">100% offline financial toolkit built for privacy with zero ads or tracking. Open-source under the MIT license.</string>
+    <string name="about_disclaimer">Disclaimer: Estimates are for planning and educational purposes. Verify tax, bank, and scheme rules before investing.</string>
+    <string name="about_rate_app">Rate App</string>
+
+    <!-- Shared financial labels (de-duplicated across calculators) -->
+    <string name="label_time_period">Time Period</string>
+    <string name="label_interest_rate_pa">Interest Rate (p.a)</string>
+    <string name="label_interest_rate">Interest Rate</string>
+    <string name="label_expected_return_pa">Expected Return (p.a)</string>
+    <string name="label_expected_return_rate_pa">Expected Return Rate (p.a)</string>
+    <string name="label_expected_inflation_pa">Expected Inflation (p.a)</string>
+    <string name="label_inflation_rate">Inflation Rate</string>
+    <string name="label_maturity_value">Maturity Value</string>
+    <string name="label_adjust_for_inflation">Adjust for Inflation</string>
+    <string name="label_principal">Principal</string>
+    <string name="label_principal_amount">Principal Amount</string>
+    <string name="label_interest">Interest</string>
+    <string name="label_est_returns">Est. Returns</string>
+    <string name="label_returns">Returns</string>
+    <string name="label_total_value">Total Value</string>
+    <string name="label_total_investment">Total Investment</string>
+    <string name="label_total_invested">Total Invested</string>
+    <string name="label_invested">Invested</string>
+    <string name="label_investment">Investment</string>
+    <string name="label_investment_amount">Investment Amount</string>
+    <string name="label_loan_amount">Loan Amount</string>
+    <string name="label_tenure">Tenure</string>
+    <string name="label_monthly_emi">Monthly EMI</string>
+    <string name="label_total_interest">Total Interest</string>
+    <string name="label_total_payment">Total Payment</string>
+    <string name="label_monthly_contribution">Monthly Contribution</string>
+    <string name="label_current_age">Current Age</string>
+    <string name="label_retirement_age">Retirement Age</string>
+    <string name="label_tax">Tax</string>
+    <string name="label_net_amount">Net Amount</string>
+    <string name="label_horizon">Horizon</string>
+    <string name="label_quantity">Quantity</string>
+    <string name="label_qty">Qty</string>
+    <string name="label_price_per_share">Price per Share</string>
+    <string name="label_yearly_investment">Yearly Investment</string>
+    <string name="label_monthly_investment">Monthly Investment</string>
+    <string name="label_current">Current</string>
+    <string name="format_years">%1$d yrs</string>
+    <string name="format_per_month">%1$s/mo</string>
 </resources>

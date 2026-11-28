@@ -34,14 +34,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hsb.calchub.R
 import com.hsb.calchub.di.LocalAppContainer
 import com.hsb.calchub.ui.components.AboutCalcHubDialog
 import com.hsb.calchub.ui.components.AppearanceThemeSheet
-import com.hsb.calchub.ui.components.NeonNavBar
+import com.hsb.calchub.ui.components.CalcHubNavBar
 import com.hsb.calchub.ui.components.OfflinePrivacyDialog
 import com.hsb.calchub.ui.components.calcHubScreenBackdrop
 import com.hsb.calchub.ui.theme.LocalCalcHubTokens
@@ -114,7 +116,7 @@ fun MainScreen(
             }
         }
 
-        NeonNavBar(
+        CalcHubNavBar(
             selectedItem = activeTab,
             onItemSelected = setTab,
             modifier = Modifier.align(Alignment.BottomCenter)
@@ -183,14 +185,14 @@ private fun HubTopHeader(
             Spacer(modifier = Modifier.width(10.dp))
             Column {
                 Text(
-                    text = "CalcHub",
+                    text = stringResource(R.string.brand_name),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = tokens.inkPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "40+ Financial Calculators",
+                    text = stringResource(R.string.hub_subtitle),
                     style = MaterialTheme.typography.labelSmall,
                     color = tokens.inkSecondary,
                     maxLines = 1,
@@ -216,12 +218,12 @@ private fun HubTopHeader(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.VerifiedUser,
-                        contentDescription = "Offline privacy status",
+                        contentDescription = stringResource(R.string.hub_offline_badge_cd),
                         tint = tokens.gainInk,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "Offline",
+                        text = stringResource(R.string.hub_offline_badge),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = tokens.gainInk
                     )
@@ -241,7 +243,7 @@ private fun HubTopHeader(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Palette,
-                        contentDescription = "Customize appearance and theme",
+                        contentDescription = stringResource(R.string.hub_theme_button_cd),
                         tint = tokens.accentPrimary,
                         modifier = Modifier.size(20.dp)
                     )

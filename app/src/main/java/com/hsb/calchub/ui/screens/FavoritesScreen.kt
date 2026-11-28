@@ -40,15 +40,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hsb.calchub.R
 import com.hsb.calchub.di.LocalAppContainer
 import com.hsb.calchub.domain.model.allCalculators
-import com.hsb.calchub.ui.components.NeonCard
-import com.hsb.calchub.ui.components.NeonSearch
+import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.CalcHubSearch
 import com.hsb.calchub.ui.components.floatingNavBottomPadding
 import com.hsb.calchub.ui.components.label
 import com.hsb.calchub.ui.theme.CategoryPalettes
@@ -96,12 +98,12 @@ fun FavoritesScreen(
             ) {
                 Column {
                     Text(
-                        text = "Saved Calculators",
+                        text = stringResource(R.string.favorites_title),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = tokens.inkPrimary
                     )
                     Text(
-                        text = "Pinned locally on device for instant access",
+                        text = stringResource(R.string.favorites_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = tokens.inkSecondary
                     )
@@ -111,7 +113,7 @@ fun FavoritesScreen(
                     color = tokens.surfaceContainer
                 ) {
                     Text(
-                        text = "${favoriteIds.size} pinned",
+                        text = stringResource(R.string.favorites_pinned_count, favoriteIds.size),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             fontFeatureSettings = "tnum"
@@ -125,17 +127,17 @@ fun FavoritesScreen(
 
         if (favoriteIds.isNotEmpty()) {
             item(key = "fav_search") {
-                NeonSearch(
+                CalcHubSearch(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
-                    placeholder = "Search saved calculators..."
+                    placeholder = stringResource(R.string.favorites_search_placeholder)
                 )
             }
         }
 
         if (favoriteIds.isEmpty()) {
             item(key = "fav_empty") {
-                NeonCard(modifier = Modifier.fillMaxWidth()) {
+                CalcHubCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -158,12 +160,12 @@ fun FavoritesScreen(
                             }
                         }
                         Text(
-                            text = "No favorites pinned yet",
+                            text = stringResource(R.string.favorites_empty_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = tokens.inkPrimary
                         )
                         Text(
-                            text = "Tap the heart on any calculator card or pin the top 4 daily essentials right away.",
+                            text = stringResource(R.string.favorites_empty_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = tokens.inkSecondary,
                             textAlign = TextAlign.Center
@@ -190,7 +192,7 @@ fun FavoritesScreen(
                             )
                             Spacer(modifier = Modifier.size(6.dp))
                             Text(
-                                text = "Pin Essentials (SIP, EMI, Tax, PPF)",
+                                text = stringResource(R.string.favorites_pin_essentials),
                                 style = MaterialTheme.typography.labelLarge
                             )
                         }
@@ -199,9 +201,9 @@ fun FavoritesScreen(
             }
         } else if (favoriteCalculators.isEmpty()) {
             item(key = "fav_no_match") {
-                NeonCard(modifier = Modifier.fillMaxWidth()) {
+                CalcHubCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "No pinned calculator matches \"$searchQuery\".",
+                        text = stringResource(R.string.favorites_no_match, searchQuery),
                         style = MaterialTheme.typography.bodyMedium,
                         color = tokens.inkSecondary
                     )
@@ -260,7 +262,11 @@ fun FavoritesScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${calc.category.label()} · ${calc.subtitle}",
+                                text = stringResource(
+                                    R.string.favorites_category_subtitle,
+                                    calc.category.label(),
+                                    calc.subtitle
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = tokens.inkSecondary,
                                 maxLines = 1,
@@ -291,7 +297,7 @@ fun FavoritesScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Favorite,
-                                contentDescription = "Unpin ${calc.name}",
+                                contentDescription = stringResource(R.string.favorites_unpin_cd, calc.name),
                                 tint = catPalette.gradEnd,
                                 modifier = Modifier.size(20.dp)
                             )

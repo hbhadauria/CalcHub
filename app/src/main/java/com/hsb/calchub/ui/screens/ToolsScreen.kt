@@ -1,5 +1,7 @@
 package com.hsb.calchub.ui.screens
 
+import android.content.res.Resources
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,6 +52,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -58,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hsb.calchub.R
 import com.hsb.calchub.data.repository.SavedScenario
 import com.hsb.calchub.di.LocalAppContainer
 import com.hsb.calchub.domain.logic.CalculatorLogic
@@ -65,8 +70,8 @@ import com.hsb.calchub.domain.model.CalculatorCategory
 import com.hsb.calchub.domain.model.allCalculators
 import com.hsb.calchub.domain.model.categoryForRoute
 import com.hsb.calchub.ui.components.CalculatorInput
-import com.hsb.calchub.ui.components.NeonCard
-import com.hsb.calchub.ui.components.NeonSearch
+import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.CalcHubSearch
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.floatingNavBottomPadding
 import com.hsb.calchub.ui.components.formatCompactINR
@@ -76,11 +81,11 @@ import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 import java.text.NumberFormat
 import java.util.Locale
 
-private enum class ToolsLabTab(val label: String) {
-    UTILITIES("Utilities"),
-    COMPARE("Compare"),
-    VAULT("Vault"),
-    FORMULAS("Formulas")
+private enum class ToolsLabTab(@StringRes val labelRes: Int) {
+    UTILITIES(R.string.tools_tab_utilities),
+    COMPARE(R.string.tools_tab_compare),
+    VAULT(R.string.tools_tab_vault),
+    FORMULAS(R.string.tools_tab_formulas)
 }
 
 /**
@@ -108,12 +113,12 @@ fun ToolsScreen(
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = "Tools Lab",
+            text = stringResource(R.string.tools_title),
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
             color = tokens.inkPrimary
         )
         Text(
-            text = "Quick utilities, strategy compare, local vault & 40+ formulas",
+            text = stringResource(R.string.tools_subtitle),
             style = MaterialTheme.typography.bodySmall,
             color = tokens.inkSecondary
         )
@@ -164,7 +169,7 @@ private fun ToolsUnderlineTabBar(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = tab.label,
+                        text = stringResource(tab.labelRes),
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                         ),
@@ -190,6 +195,7 @@ private fun ToolsUnderlineTabBar(
 @Composable
 private fun ToolsUtilitiesSection() {
     val tokens = LocalCalcHubTokens.current
+    val resources = LocalResources.current
     val inrFormat = remember {
         NumberFormat.getCurrencyInstance(Locale.Builder().setLanguage("en").setRegion("IN").build()).apply {
             maximumFractionDigits = 0
@@ -204,7 +210,7 @@ private fun ToolsUtilitiesSection() {
     val crores = amountInr / 10_000_000.0
     val millions = amountInr / 1_000_000.0
     val usdApprox = amountInr / 84.0
-    val indianWords = remember(amountInr) { formatIndianWords(amountInr) }
+    val indianWords = remember(amountInr, resources) { formatIndianWords(resources, amountInr) }
 
     val safeRate = expectedReturn.coerceAtLeast(0.5)
     val years2x = 72.0 / safeRate
@@ -220,15 +226,15 @@ private fun ToolsUtilitiesSection() {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item(key = "util_inr_converter") {
-            NeonCard(useGradientBorder = true) {
+            CalcHubCard(useGradientBorder = true) {
                 Text(
-                    text = "INR Units & Indian Words",
+                    text = stringResource(R.string.tools_inr_units_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = tokens.inkPrimary
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 CalculatorInput(
-                    label = "Amount (INR)",
+                    label = stringResource(R.string.tools_amount_inr),
                     value = amountInr,
                     onValueChange = { amountInr = it },
                     range = 1_000.0..50_000_000.0,
@@ -251,56 +257,61 @@ private fun ToolsUtilitiesSection() {
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = tokens.accentPrimary
                         )
-                        ResultRow("Lakhs", String.format(Locale.US, "%.2f L", lakhs))
-                        ResultRow("Crores", String.format(Locale.US, "%.3f Cr", crores))
-                        ResultRow("Millions (Intl)", String.format(Locale.US, "%.2f M", millions))
-                        ResultRow("USD (approx ₹84/$)", String.format(Locale.US, "$%,.0f", usdApprox), isTotal = true)
+                        ResultRow(stringResource(R.string.tools_lakhs), String.format(Locale.US, "%.2f L", lakhs))
+                        ResultRow(stringResource(R.string.tools_crores), String.format(Locale.US, "%.3f Cr", crores))
+                        ResultRow(stringResource(R.string.tools_millions), String.format(Locale.US, "%.2f M", millions))
+                        ResultRow(stringResource(R.string.tools_usd_approx), String.format(Locale.US, "$%,.0f", usdApprox), isTotal = true)
                     }
                 }
             }
         }
 
         item(key = "util_rule_72") {
-            NeonCard {
+            CalcHubCard {
                 Text(
-                    text = "Rule of 72 · 114 · 144 & Real Return",
+                    text = stringResource(R.string.tools_rule72_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = tokens.inkPrimary
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 CalculatorInput(
-                    label = "Nominal Annual Return",
+                    label = stringResource(R.string.tools_nominal_return),
                     value = expectedReturn,
                     onValueChange = { expectedReturn = it },
                     range = 4.0..24.0,
                     symbol = "%"
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                val formatYears = { years: Double -> String.format(Locale.US, "%.1f yrs", years) }
+                val formatYears = { years: Double -> resources.getString(R.string.tools_years_decimal, years) }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    RuleStatTile("2× Money", formatYears(years2x), Modifier.weight(1f))
-                    RuleStatTile("3× Money", formatYears(years3x), Modifier.weight(1f))
-                    RuleStatTile("4× Money", formatYears(years4x), Modifier.weight(1f))
+                    RuleStatTile(stringResource(R.string.tools_2x_money), formatYears(years2x), Modifier.weight(1f))
+                    RuleStatTile(stringResource(R.string.tools_3x_money), formatYears(years3x), Modifier.weight(1f))
+                    RuleStatTile(stringResource(R.string.tools_4x_money), formatYears(years4x), Modifier.weight(1f))
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 CalculatorInput(
-                    label = "Expected Inflation",
+                    label = stringResource(R.string.tools_expected_inflation),
                     value = inflationRate,
                     onValueChange = { inflationRate = it },
                     range = 2.0..12.0,
                     symbol = "%"
                 )
                 Spacer(modifier = Modifier.height(6.dp))
+                val signedRealReturn = String.format(Locale.US, "%+.2f%%", realReturnPct)
                 ResultRow(
-                    label = "Inflation-Adjusted Real Return",
-                    value = String.format(Locale.US, "%+.2f%% / yr", realReturnPct),
+                    label = stringResource(R.string.tools_real_return_label),
+                    value = stringResource(R.string.tools_real_return_per_year, signedRealReturn),
                     isTotal = true
                 )
                 Text(
-                    text = "Example: ${formatCompactINR(amountInr, inrFormat)} grows at ${String.format(Locale.US, "%.2f%%", realReturnPct)} real purchasing power.",
+                    text = stringResource(
+                        R.string.tools_real_return_example,
+                        formatCompactINR(amountInr, inrFormat),
+                        String.format(Locale.US, "%.2f%%", realReturnPct)
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = tokens.inkSecondary
                 )
@@ -377,14 +388,14 @@ private fun ToolsCompareSection(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item(key = "compare_verdict") {
-            NeonCard(useGradientBorder = true) {
+            CalcHubCard(useGradientBorder = true) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "SIP vs Home Loan Prepay",
+                        text = stringResource(R.string.tools_compare_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = tokens.inkPrimary
                     )
@@ -393,7 +404,11 @@ private fun ToolsCompareSection(
                         color = tokens.gainBg
                     ) {
                         Text(
-                            text = if (sipWins) "SIP leads" else "Prepay leads",
+                            text = if (sipWins) {
+                                stringResource(R.string.tools_compare_sip_leads)
+                            } else {
+                                stringResource(R.string.tools_compare_prepay_leads)
+                            },
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = tokens.gainInk,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -403,9 +418,9 @@ private fun ToolsCompareSection(
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = if (sipWins) {
-                        "Investing beats prepaying by ${formatCompactINR(delta, inrFormat)}"
+                        stringResource(R.string.tools_compare_sip_wins, formatCompactINR(delta, inrFormat))
                     } else {
-                        "Prepaying loan beats SIP by ${formatCompactINR(-delta, inrFormat)}"
+                        stringResource(R.string.tools_compare_prepay_wins, formatCompactINR(-delta, inrFormat))
                     },
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.ExtraBold,
@@ -425,14 +440,21 @@ private fun ToolsCompareSection(
                         border = BorderStroke(1.dp, tokens.cardBorder)
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text("Invest via SIP", style = MaterialTheme.typography.labelMedium, color = tokens.inkSecondary)
+                            Text(
+                                text = stringResource(R.string.tools_compare_invest_via_sip),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = tokens.inkSecondary
+                            )
                             Text(
                                 text = formatCompactINR(sipFinal, inrFormat),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
                                 color = tokens.gainInk
                             )
                             Text(
-                                text = "+${formatCompactINR(sipGain, inrFormat)} gain",
+                                text = stringResource(
+                                    R.string.tools_compare_gain_format,
+                                    formatCompactINR(sipGain, inrFormat)
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = tokens.inkMuted
                             )
@@ -446,14 +468,21 @@ private fun ToolsCompareSection(
                         border = BorderStroke(1.dp, tokens.cardBorder)
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text("Prepay Home Loan", style = MaterialTheme.typography.labelMedium, color = tokens.inkSecondary)
+                            Text(
+                                text = stringResource(R.string.tools_compare_prepay_loan),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = tokens.inkSecondary
+                            )
                             Text(
                                 text = formatCompactINR(loanTotalAvoided, inrFormat),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
                                 color = tokens.accentPrimary
                             )
                             Text(
-                                text = "${formatCompactINR(loanInterestSaved, inrFormat)} int. saved",
+                                text = stringResource(
+                                    R.string.tools_compare_int_saved,
+                                    formatCompactINR(loanInterestSaved, inrFormat)
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = tokens.inkMuted
                             )
@@ -461,7 +490,10 @@ private fun ToolsCompareSection(
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
-                ResultRow("Total Principal Contributed", formatCompactINR(investedTotal, inrFormat))
+                ResultRow(
+                    stringResource(R.string.tools_compare_principal_contributed),
+                    formatCompactINR(investedTotal, inrFormat)
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -476,23 +508,23 @@ private fun ToolsCompareSection(
                         ),
                         shape = RoundedCornerShape(tokens.pillCornerRadius)
                     ) {
-                        Text("Open SIP")
+                        Text(stringResource(R.string.tools_compare_open_sip))
                     }
                     OutlinedButton(
                         onClick = { onCalculatorClick("home_loan_emi") },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(tokens.pillCornerRadius)
                     ) {
-                        Text("Home Loan", color = tokens.inkPrimary)
+                        Text(stringResource(R.string.tools_compare_home_loan), color = tokens.inkPrimary)
                     }
                 }
             }
         }
 
         item(key = "compare_inputs") {
-            NeonCard {
+            CalcHubCard {
                 CalculatorInput(
-                    label = "Monthly Surplus",
+                    label = stringResource(R.string.tools_monthly_surplus),
                     value = monthlySurplus,
                     onValueChange = { monthlySurplus = it },
                     range = 2_000.0..100_000.0,
@@ -500,7 +532,7 @@ private fun ToolsCompareSection(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 CalculatorInput(
-                    label = "Horizon",
+                    label = stringResource(R.string.label_horizon),
                     value = horizonYears,
                     onValueChange = { horizonYears = it },
                     range = 5.0..25.0,
@@ -508,7 +540,7 @@ private fun ToolsCompareSection(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 CalculatorInput(
-                    label = "SIP Return Rate",
+                    label = stringResource(R.string.tools_sip_return_rate),
                     value = sipReturnRate,
                     onValueChange = { sipReturnRate = it },
                     range = 8.0..18.0,
@@ -516,7 +548,7 @@ private fun ToolsCompareSection(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 CalculatorInput(
-                    label = "Home Loan Rate",
+                    label = stringResource(R.string.tools_home_loan_rate),
                     value = loanInterestRate,
                     onValueChange = { loanInterestRate = it },
                     range = 7.0..12.0,
@@ -550,7 +582,7 @@ private fun ToolsVaultSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Saved Scenarios (${scenarios.size})",
+                    text = stringResource(R.string.tools_vault_saved_count, scenarios.size),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = tokens.inkPrimary
                 )
@@ -564,26 +596,26 @@ private fun ToolsVaultSection(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Reset Presets", color = tokens.accentPrimary)
+                    Text(stringResource(R.string.tools_vault_reset_presets), color = tokens.accentPrimary)
                 }
             }
         }
 
         if (scenarios.isEmpty()) {
             item(key = "vault_empty") {
-                NeonCard {
+                CalcHubCard {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "Your scenario vault is empty",
+                            text = stringResource(R.string.tools_vault_empty_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = tokens.inkPrimary
                         )
                         Text(
-                            text = "Tap the Save bookmark inside any calculator to snapshot scenarios offline.",
+                            text = stringResource(R.string.tools_vault_empty_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = tokens.inkSecondary
                         )
@@ -595,7 +627,7 @@ private fun ToolsVaultSection(
                             ),
                             shape = RoundedCornerShape(tokens.pillCornerRadius)
                         ) {
-                            Text("Restore 4 Default Scenarios")
+                            Text(stringResource(R.string.tools_vault_restore_defaults))
                         }
                     }
                 }
@@ -694,7 +726,7 @@ private fun VaultScenarioCard(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = "Delete ${scenario.title}",
+                    contentDescription = stringResource(R.string.tools_vault_delete_cd, scenario.title),
                     tint = tokens.inkMuted,
                     modifier = Modifier.size(18.dp)
                 )
@@ -734,10 +766,10 @@ private fun ToolsFormulasSection(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item(key = "formula_search") {
-            NeonSearch(
+            CalcHubSearch(
                 query = formulaSearch,
                 onQueryChange = { formulaSearch = it },
-                placeholder = "Search 40+ financial formulas (FV, EMI, XIRR...)"
+                placeholder = stringResource(R.string.tools_formulas_search)
             )
         }
 
@@ -750,7 +782,7 @@ private fun ToolsFormulasSection(
                         onClick = { selectedCategory = cat },
                         label = {
                             Text(
-                                text = cat?.label() ?: "All 40+",
+                                text = cat?.label() ?: stringResource(R.string.tools_formulas_all_count),
                                 style = MaterialTheme.typography.labelMedium
                             )
                         },
@@ -833,7 +865,7 @@ private fun ToolsFormulasSection(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "Try",
+                                text = stringResource(R.string.tools_formulas_try),
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = tokens.accentPrimary
                             )
@@ -887,8 +919,10 @@ private fun ToolsFormulasSection(
     }
 }
 
-private fun formatIndianWords(amount: Double): String {
-    if (!amount.isFinite() || amount <= 0.0) return "Zero Rupees"
+private fun formatIndianWords(resources: Resources, amount: Double): String {
+    if (!amount.isFinite() || amount <= 0.0) {
+        return resources.getString(R.string.tools_words_zero_rupees)
+    }
     val crores = (amount / 10_000_000.0).toInt()
     val remAfterCr = amount - crores * 10_000_000.0
     val lakhs = (remAfterCr / 100_000.0).toInt()
@@ -897,10 +931,10 @@ private fun formatIndianWords(amount: Double): String {
     val units = (remAfterLakh - thousands * 1_000.0).toInt()
 
     val parts = buildList {
-        if (crores > 0) add("$crores Crore")
-        if (lakhs > 0) add("$lakhs Lakh")
-        if (thousands > 0) add("$thousands Thousand")
+        if (crores > 0) add(resources.getString(R.string.tools_words_crore, crores))
+        if (lakhs > 0) add(resources.getString(R.string.tools_words_lakh, lakhs))
+        if (thousands > 0) add(resources.getString(R.string.tools_words_thousand, thousands))
         if (units > 0 && isEmpty()) add("$units")
     }
-    return parts.joinToString(" ") + " Rupees"
+    return resources.getString(R.string.tools_words_rupees, parts.joinToString(" "))
 }

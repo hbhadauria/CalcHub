@@ -10,11 +10,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
-import com.hsb.calchub.ui.components.NeonCard
+import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.rememberInrFormat
 
@@ -34,41 +36,41 @@ fun SwpCalculatorScreen(onBackClick: () -> Unit) {
     val currencyFormat = rememberInrFormat()
 
     CalculatorScrollScaffold(
-        title = "SWP Calculator",
+        title = stringResource(R.string.swp_title),
         onBackClick = onBackClick,
         calculatorId = "swp"
     ) {
-        NeonCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
-            ResultRow("Initial Investment", currencyFormat.format(results.first))
-            ResultRow("Total Withdrawn", currencyFormat.format(results.second))
-            ResultRow("Final Balance", currencyFormat.format(results.third), isTotal = true)
+        CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
+            ResultRow(stringResource(R.string.swp_initial_investment), currencyFormat.format(results.first))
+            ResultRow(stringResource(R.string.swp_total_withdrawn), currencyFormat.format(results.second))
+            ResultRow(stringResource(R.string.swp_final_balance), currencyFormat.format(results.third), isTotal = true)
         }
 
-        NeonCard {
+        CalcHubCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CalculatorInput(
-                    label = "Total Investment",
+                    label = stringResource(R.string.label_total_investment),
                     value = totalInvestment,
                     onValueChange = { totalInvestment = it },
                     range = 10000.0..10000000.0,
                     symbol = "₹"
                 )
                 CalculatorInput(
-                    label = "Withdrawal per Month",
+                    label = stringResource(R.string.swp_withdrawal_per_month),
                     value = withdrawalPerMonth,
                     onValueChange = { withdrawalPerMonth = it },
                     range = 500.0..100000.0,
                     symbol = "₹"
                 )
                 CalculatorInput(
-                    label = "Expected Return Rate (p.a)",
+                    label = stringResource(R.string.label_expected_return_rate_pa),
                     value = expectedReturnRate,
                     onValueChange = { expectedReturnRate = it },
                     range = 1.0..30.0,
                     symbol = "%"
                 )
                 CalculatorInput(
-                    label = "Time Period",
+                    label = stringResource(R.string.label_time_period),
                     value = timePeriodYears,
                     onValueChange = { timePeriodYears = it },
                     range = 1.0..30.0,

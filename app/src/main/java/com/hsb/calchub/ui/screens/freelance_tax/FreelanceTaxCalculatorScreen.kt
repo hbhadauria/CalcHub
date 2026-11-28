@@ -16,13 +16,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.FinanceTermTooltip
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
-import com.hsb.calchub.ui.components.NeonCard
+import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StarterPreset
 import com.hsb.calchub.ui.components.StarterPresetChips
@@ -37,6 +40,7 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun FreelanceTaxCalculatorScreen(onBackClick: () -> Unit) {
+    val resources = LocalResources.current
     var annualGrossReceipts by rememberSaveable { mutableDoubleStateOf(1_800_000.0) }
     var billableHoursPerWeek by rememberSaveable { mutableDoubleStateOf(30.0) }
     var workingWeeksPerYear by rememberSaveable { mutableDoubleStateOf(48.0) }
@@ -51,37 +55,54 @@ fun FreelanceTaxCalculatorScreen(onBackClick: () -> Unit) {
 
     val currencyFormat = rememberInrFormat()
 
-    val shareSummary = remember(annualGrossReceipts, result) {
-        buildString {
-            append("Freelance 44ADA Tax — CalcHub\n")
-            append("Gross Receipts: ${formatCompactINR(result.grossReceipts, currencyFormat)}\n")
-            append("Monthly Take-Home: ${currencyFormat.format(result.monthlyTakeHome)}\n")
-            append("Estimated FY26 Tax: ${currencyFormat.format(result.estimatedTax)} (${String.format(Locale.US, "%.1f", result.effectiveTaxRatePct)}%)\n")
-            append("Post-Tax Hourly Rate: ${currencyFormat.format(result.postTaxHourlyRate)}/hr")
-        }
+    val shareSummary = remember(annualGrossReceipts, result, resources) {
+        resources.getString(
+            R.string.freelance_share_body,
+            formatCompactINR(result.grossReceipts, currencyFormat),
+            currencyFormat.format(result.monthlyTakeHome),
+            currencyFormat.format(result.estimatedTax),
+            String.format(Locale.US, "%.1f", result.effectiveTaxRatePct),
+            currencyFormat.format(result.postTaxHourlyRate)
+        )
     }
 
     CalculatorScrollScaffold(
-        title = "Freelance Tax (44ADA)",
+        title = stringResource(R.string.freelance_title),
         onBackClick = onBackClick,
         calculatorId = "freelance_tax",
         shareSummary = shareSummary
     ) {
         val tokens = LocalCalcHubTokens.current
-        NeonCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
-            ResultRow("Monthly Take-Home", currencyFormat.format(result.monthlyTakeHome), isTotal = true)
-            HorizontalDivider(color = tokens.cardBorder, modifier = Modifier.padding(vertical = 6.dp))
-            ResultRow("Taxable Profit (50% 44ADA)", formatCompactINR(result.presumptiveTaxableIncome, currencyFormat))
+        CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
             ResultRow(
-                label = "FY26 Tax (${String.format(Locale.US, "%.1f", result.effectiveTaxRatePct)}% eff.)",
+                stringResource(R.string.freelance_monthly_take_home),
+                currencyFormat.format(result.monthlyTakeHome),
+                isTotal = true
+            )
+            HorizontalDivider(color = tokens.cardBorder, modifier = Modifier.padding(vertical = 6.dp))
+            ResultRow(
+                stringResource(R.string.freelance_taxable_profit),
+                formatCompactINR(result.presumptiveTaxableIncome, currencyFormat)
+            )
+            ResultRow(
+                label = stringResource(
+                    R.string.freelance_fy26_tax,
+                    String.format(Locale.US, "%.1f", result.effectiveTaxRatePct)
+                ),
                 value = currencyFormat.format(result.estimatedTax)
             )
-            ResultRow("Post-Tax Hourly Rate", "${currencyFormat.format(result.postTaxHourlyRate)}/hr")
-            ResultRow("Tax Saved vs. No Deduction", formatCompactINR(result.taxSavedVsRegular, currencyFormat))
+            ResultRow(
+                stringResource(R.string.freelance_post_tax_hourly),
+                stringResource(R.string.freelance_hourly_format, currencyFormat.format(result.postTaxHourlyRate))
+            )
+            ResultRow(
+                stringResource(R.string.freelance_tax_saved),
+                formatCompactINR(result.taxSavedVsRegular, currencyFormat)
+            )
             if (result.exceeds44AdaLimit) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Exceeds ₹75L Sec 44ADA digital limit; regular audit/tax rules may apply.",
+                    text = stringResource(R.string.freelance_limit_warning),
                     style = MaterialTheme.typography.labelSmall,
                     color = tokens.lossInk
                 )
@@ -90,29 +111,29 @@ fun FreelanceTaxCalculatorScreen(onBackClick: () -> Unit) {
 
         StarterPresetChips(
             presets = listOf(
-                StarterPreset("₹8L Side Hustle") {
+                StarterPreset(stringResource(R.string.freelance_preset_8l)) {
                     annualGrossReceipts = 800_000.0
                     billableHoursPerWeek = 15.0
                 },
-                StarterPreset("₹18L Solo Dev") {
+                StarterPreset(stringResource(R.string.freelance_preset_18l)) {
                     annualGrossReceipts = 1_800_000.0
                     billableHoursPerWeek = 30.0
                 },
-                StarterPreset("₹40L Consultant") {
+                StarterPreset(stringResource(R.string.freelance_preset_40l)) {
                     annualGrossReceipts = 4_000_000.0
                     billableHoursPerWeek = 35.0
                 }
             )
         )
 
-        NeonCard {
+        CalcHubCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                CalculatorInput("Annual Gross Receipts", annualGrossReceipts, { annualGrossReceipts = it }, 100_000.0..10_000_000.0, "₹")
-                CalculatorInput("Billable Hours / Week", billableHoursPerWeek, { billableHoursPerWeek = it }, 5.0..70.0, "Hr")
-                CalculatorInput("Working Weeks / Year", workingWeeksPerYear, { workingWeeksPerYear = it }, 12.0..52.0, "Wk")
+                CalculatorInput(stringResource(R.string.freelance_gross_receipts), annualGrossReceipts, { annualGrossReceipts = it }, 100_000.0..10_000_000.0, "₹")
+                CalculatorInput(stringResource(R.string.freelance_hours_week), billableHoursPerWeek, { billableHoursPerWeek = it }, 5.0..70.0, "Hr")
+                CalculatorInput(stringResource(R.string.freelance_weeks_year), workingWeeksPerYear, { workingWeeksPerYear = it }, 12.0..52.0, "Wk")
                 FinanceTermTooltip(
-                    term = "Section 44ADA",
-                    explanation = "Eligible Indian freelancers & professionals with receipts up to ₹75L can declare 50% of gross receipts as taxable profit without maintaining detailed books."
+                    term = stringResource(R.string.freelance_tooltip_term),
+                    explanation = stringResource(R.string.freelance_tooltip_body)
                 )
             }
         }
@@ -120,9 +141,9 @@ fun FreelanceTaxCalculatorScreen(onBackClick: () -> Unit) {
         InvestedReturnsDonutCard(
             invested = result.annualTakeHome,
             returns = result.estimatedTax,
-            investedLabel = "Take-Home",
-            returnsLabel = "Tax",
-            centerLabelText = "Annual Split",
+            investedLabel = stringResource(R.string.freelance_donut_take_home),
+            returnsLabel = stringResource(R.string.label_tax),
+            centerLabelText = stringResource(R.string.freelance_donut_center),
             useGainLossColors = true
         )
     }

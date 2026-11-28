@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
@@ -27,25 +29,25 @@ fun InflationCalculatorScreen(onBackClick: () -> Unit) {
     val currencyFormat = rememberInrFormat(maxFractionDigits = 2)
 
     StandardResultsCalculatorLayout(
-        title = "Inflation Calculator",
+        title = stringResource(R.string.inflation_title),
         calculatorId = "inflation",
         onBackClick = onBackClick,
         resultsContent = {
-            ResultRow("Current Price", currencyFormat.format(results.first))
-            ResultRow("Price Increase", currencyFormat.format(results.second))
-            ResultRow("Future Price", currencyFormat.format(results.third), isTotal = true)
+            ResultRow(stringResource(R.string.inflation_current_price), currencyFormat.format(results.first))
+            ResultRow(stringResource(R.string.inflation_price_increase), currencyFormat.format(results.second))
+            ResultRow(stringResource(R.string.inflation_future_price), currencyFormat.format(results.third), isTotal = true)
         },
         inputsContent = {
-            CalculatorInput("Current Price", currentPrice, { currentPrice = it }, 100.0..10000000.0, "₹")
-            CalculatorInput("Inflation Rate", inflationRate, { inflationRate = it }, 1.0..20.0, "%")
-            CalculatorInput("Time Period", years, { years = it }, 1.0..50.0, "Yr")
+            CalculatorInput(stringResource(R.string.inflation_current_price), currentPrice, { currentPrice = it }, 100.0..10000000.0, "₹")
+            CalculatorInput(stringResource(R.string.label_inflation_rate), inflationRate, { inflationRate = it }, 1.0..20.0, "%")
+            CalculatorInput(stringResource(R.string.label_time_period), years, { years = it }, 1.0..50.0, "Yr")
         },
         footerContent = {
             InvestedReturnsDonutCard(
                 invested = currentPrice,
                 returns = results.second,
-                investedLabel = "Current",
-                returnsLabel = "Increase"
+                investedLabel = stringResource(R.string.label_current),
+                returnsLabel = stringResource(R.string.inflation_donut_increase)
             )
         }
     )

@@ -14,13 +14,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.DonutChartData
-import com.hsb.calchub.ui.components.NeonCard
+import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StandardDonutCard
 import com.hsb.calchub.ui.components.rememberInrFormat
@@ -41,43 +43,53 @@ fun CreditCardEmiCalculatorScreen(onBackClick: () -> Unit) {
     val currencyFormat = rememberInrFormat()
 
     CalculatorScrollScaffold(
-        title = "Credit Card Payoff",
+        title = stringResource(R.string.cc_title),
         onBackClick = onBackClick,
         calculatorId = "credit_card_emi"
     ) {
         val tokens = LocalCalcHubTokens.current
-        NeonCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
+        CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
             if (result.willPayOffFixed) {
-                ResultRow("Payoff Time (Fixed)", "${result.fixedMonths} months", isTotal = true)
-                ResultRow("Fixed Payment Interest", currencyFormat.format(result.fixedTotalInterest))
+                ResultRow(
+                    stringResource(R.string.cc_payoff_fixed),
+                    stringResource(R.string.cc_months_format, result.fixedMonths),
+                    isTotal = true
+                )
+                ResultRow(stringResource(R.string.cc_fixed_interest), currencyFormat.format(result.fixedTotalInterest))
                 HorizontalDivider(color = tokens.cardBorder, modifier = Modifier.padding(vertical = 6.dp))
-                ResultRow("5% Min-Due Time", "${result.minDueMonths} months")
-                ResultRow("5% Min-Due Interest", currencyFormat.format(result.minDueTotalInterest))
-                ResultRow("Interest Saved vs Min Due", currencyFormat.format(result.interestSaved))
+                ResultRow(
+                    stringResource(R.string.cc_min_due_time),
+                    stringResource(R.string.cc_months_format, result.minDueMonths)
+                )
+                ResultRow(stringResource(R.string.cc_min_due_interest), currencyFormat.format(result.minDueTotalInterest))
+                ResultRow(stringResource(R.string.cc_interest_saved), currencyFormat.format(result.interestSaved))
             } else {
                 Text(
-                    text = "Monthly payment does not cover monthly interest (${currencyFormat.format(balance * annualRate / 1200.0)}/mo). Increase payment to clear balance.",
+                    text = stringResource(
+                        R.string.cc_insufficient_warning,
+                        currencyFormat.format(balance * annualRate / 1200.0)
+                    ),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = tokens.lossInk
                 )
             }
         }
 
-        NeonCard {
+        CalcHubCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                CalculatorInput("Card Balance", balance, { balance = it }, 5_000.0..2_000_000.0, "₹")
-                CalculatorInput("Annual Interest (APR)", annualRate, { annualRate = it }, 12.0..48.0, "%")
-                CalculatorInput("Monthly Payment", monthlyPayment, { monthlyPayment = it }, 1_000.0..200_000.0, "₹")
+                CalculatorInput(stringResource(R.string.cc_card_balance), balance, { balance = it }, 5_000.0..2_000_000.0, "₹")
+                CalculatorInput(stringResource(R.string.cc_annual_apr), annualRate, { annualRate = it }, 12.0..48.0, "%")
+                CalculatorInput(stringResource(R.string.cc_monthly_payment), monthlyPayment, { monthlyPayment = it }, 1_000.0..200_000.0, "₹")
             }
         }
 
         if (result.willPayOffFixed) {
             StandardDonutCard(
                 data = listOf(
-                    DonutChartData(balance, tokens.chartStart, "Principal"),
-                    DonutChartData(result.fixedTotalInterest, tokens.lossInk, "Interest")
+                    DonutChartData(balance, tokens.chartStart, stringResource(R.string.label_principal)),
+                    DonutChartData(result.fixedTotalInterest, tokens.lossInk, stringResource(R.string.label_interest))
                 ),
-                centerLabelText = "Payoff Cost"
+                centerLabelText = stringResource(R.string.cc_donut_center)
             )
         }
     }

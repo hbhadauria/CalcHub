@@ -1,0 +1,391 @@
+<resources>
+    <!-- SIP -->
+    <string name="sip_title">SIP Calculator</string>
+    <string name="sip_recent_name">SIP</string>
+    <string name="sip_recent_params">%1$s/mo · %2$d yrs · %3$s%%</string>
+    <string name="sip_recent_secondary">+%1$s est. wealth gain</string>
+    <string name="sip_vault_title">SIP %1$s/mo</string>
+    <string name="sip_vault_summary">%1$d yrs @ %2$s%%</string>
+    <string name="sip_vault_snackbar">Saved SIP scenario (%1$s) to Vault</string>
+    <string name="sip_share_body">SIP Plan — CalcHub\nMonthly SIP: %1$s · %2$d yrs @ %3$s%%\nTotal Invested: %4$s\nEst. Returns: %5$s\nExpected Maturity: %6$s (%7$s)%8$s</string>
+    <string name="sip_share_today_line">\nToday\'s Value (%1$s%% inf.): %2$s</string>
+    <string name="sip_primary_label">Expected Maturity</string>
+    <string name="sip_preset_5k">₹5K Starter</string>
+    <string name="sip_preset_15k">₹15K Growth</string>
+    <string name="sip_preset_25k">₹25K Aggressive</string>
+    <string name="sip_chart_title">Wealth Projection (Scrub to Inspect)</string>
+    <string name="sip_donut_center">Gains Share</string>
+
+    <!-- Step-Up SIP -->
+    <string name="step_up_title">Step-up SIP Calculator</string>
+    <string name="step_up_recent_name">Step-up SIP</string>
+    <string name="step_up_mode_step_up">Step-Up SIP</string>
+    <string name="step_up_mode_regular">Regular SIP</string>
+    <string name="step_up_recent_params">%1$s/mo · +%2$d%%/yr · %3$d yrs</string>
+    <string name="step_up_recent_secondary">+%1$s vs flat SIP</string>
+    <string name="step_up_vault_title">Step-up SIP +%1$d%%</string>
+    <string name="step_up_vault_summary">%1$s/mo · %2$d yrs @ %3$s%%</string>
+    <string name="step_up_vault_snackbar">Saved Step-Up SIP (%1$s) to Vault</string>
+    <string name="step_up_primary_step_up">Step-Up Maturity</string>
+    <string name="step_up_primary_regular">Regular Maturity</string>
+    <string name="step_up_advantage_title">Step-Up Advantage (+%1$d%%/yr)</string>
+    <string name="step_up_final_sip">Year %1$d monthly SIP: %2$s/mo</string>
+    <string name="step_up_starting_monthly">Starting Monthly SIP</string>
+    <string name="step_up_annual_pct">Annual Step-Up</string>
+    <string name="step_up_chart_title">Compounding Trajectory</string>
+    <string name="step_up_flat_row">Flat Regular SIP Maturity</string>
+    <string name="step_up_step_up_row">Step-Up SIP Maturity</string>
+
+    <!-- Goal SIP -->
+    <string name="goal_sip_title">Goal SIP Planner</string>
+    <string name="goal_sip_share_body">Goal SIP Plan — CalcHub\nMonthly SIP Needed: %1$s/mo\nTarget: %2$s in %3$d yrs @ %4$s%%\nTotal Invested: %5$s\nEst. Wealth Gain: %6$s</string>
+    <string name="goal_sip_monthly_required">Monthly SIP Required</string>
+    <string name="goal_sip_infl_adj_goal">Inflation-Adjusted Goal</string>
+    <string name="goal_sip_target_corpus">Target Corpus</string>
+    <string name="goal_sip_total_invested">Total SIP Invested</string>
+    <string name="goal_sip_est_gain">Est. Wealth Gain</string>
+    <string name="goal_sip_preset_car">₹25L Car/Home</string>
+    <string name="goal_sip_preset_1cr">₹1 Cr Goal</string>
+    <string name="goal_sip_preset_5cr">₹5 Cr Freedom</string>
+    <string name="goal_sip_target_input">Target Corpus (Today\'s Value)</string>
+    <string name="goal_sip_time_horizon">Time Horizon</string>
+    <string name="goal_sip_donut_center">Goal Funding</string>
+
+    <!-- Lumpsum, FD, RD, PPF, NSC, SSY -->
+    <string name="lumpsum_title">Lumpsum Calculator</string>
+    <string name="fd_title">FD Calculator</string>
+    <string name="fd_rate_of_interest">Rate of Interest (p.a)</string>
+    <string name="rd_title">RD Calculator</string>
+    <string name="rd_monthly_deposit">Monthly Deposit</string>
+    <string name="ppf_title">PPF Calculator</string>
+    <string name="nsc_title">NSC Calculator</string>
+    <string name="nsc_lock_in_note">Fixed 5-year lock-in tenure</string>
+    <string name="ssy_title">SSY Calculator</string>
+    <string name="ssy_yearly_deposit">Yearly Deposit</string>
+    <string name="ssy_maturity_period">Maturity Period (15y deposit)</string>
+
+    <!-- Post Office MIS, SCSS, SWP, Spend vs Invest -->
+    <string name="pomis_title">Post Office MIS</string>
+    <string name="pomis_monthly_income">Monthly Income</string>
+    <string name="pomis_total_income">Total Income (5 Yr)</string>
+    <string name="scss_title">SCSS Calculator</string>
+    <string name="scss_total_interest">Total Interest (5 Yr)</string>
+    <string name="swp_title">SWP Calculator</string>
+    <string name="swp_initial_investment">Initial Investment</string>
+    <string name="swp_total_withdrawn">Total Withdrawn</string>
+    <string name="swp_final_balance">Final Balance</string>
+    <string name="swp_withdrawal_per_month">Withdrawal per Month</string>
+    <string name="spend_vs_invest_title">Spend vs. Invest</string>
+    <string name="spend_vs_invest_share_body">Spend vs. Invest — CalcHub\nMonthly Spend: %1$s · %2$d yrs @ %3$s%%\nFuture Value If Invested: %4$s\nOut-of-Pocket Spend: %5$s\nCompounded Gains Missed: %6$s%7$s</string>
+    <string name="spend_vs_invest_share_real">\nToday\'s Purchasing Power: %1$s</string>
+    <string name="spend_vs_invest_if_invested">If Invested (Future Value)</string>
+    <string name="spend_vs_invest_total_cash_spent">Total Cash Spent</string>
+    <string name="spend_vs_invest_missed_gains">Missed Compounded Gains</string>
+    <string name="spend_vs_invest_todays_value">Today\'s Value (Inflation-Adj.)</string>
+    <string name="spend_vs_invest_preset_ott">₹1K OTT/Apps</string>
+    <string name="spend_vs_invest_preset_coffee">₹3K Food/Coffee</string>
+    <string name="spend_vs_invest_preset_weekend">₹5K Weekend</string>
+    <string name="spend_vs_invest_preset_upgrade">₹10K Upgrade</string>
+    <string name="spend_vs_invest_monthly_spend">Monthly Recurring Spend</string>
+    <string name="spend_vs_invest_tooltip_term">Opportunity Cost</string>
+    <string name="spend_vs_invest_tooltip_body">Every recurring spend has a hidden cost: the wealth it could have compounded into if invested instead.</string>
+    <string name="spend_vs_invest_donut_invested">Total Spend</string>
+    <string name="spend_vs_invest_donut_returns">Missed Gains</string>
+    <string name="spend_vs_invest_donut_center">Cost Split</string>
+
+    <!-- EPF, NPS, APY, Retirement, FIRE, Gratuity -->
+    <string name="epf_title">EPF Calculator</string>
+    <string name="nps_title">NPS Calculator</string>
+    <string name="apy_title">APY Calculator</string>
+    <string name="apy_total_contribution">Total Contribution</string>
+    <string name="apy_monthly_pension_60">Monthly Pension at 60</string>
+    <string name="apy_desired_pension">Desired Pension</string>
+    <string name="retirement_title">Retirement / FIRE</string>
+    <string name="retirement_recent_name">FIRE / Retirement</string>
+    <string name="retirement_recent_params">Age %1$d → %2$d · %3$s/mo</string>
+    <string name="retirement_recent_secondary">SIP needed: %1$s/mo</string>
+    <string name="retirement_vault_title">FIRE @ %1$d</string>
+    <string name="retirement_vault_summary">%1$s/mo · 25x corpus</string>
+    <string name="retirement_vault_snackbar">Saved FIRE plan (%1$s) to Vault</string>
+    <string name="retirement_target_corpus_at">TARGET CORPUS AT AGE %1$d</string>
+    <string name="retirement_monthly_sip_needed">Monthly SIP Needed</string>
+    <string name="retirement_annual_expense_at">Annual Expense @ %1$d</string>
+    <string name="retirement_horizon">Accumulation Horizon</string>
+    <string name="retirement_target_age">Target Retirement Age</string>
+    <string name="retirement_current_expenses">Current Monthly Expenses</string>
+    <string name="retirement_donut_invested">SIP Invested</string>
+    <string name="retirement_donut_returns">Compounding</string>
+    <string name="retirement_donut_center">Corpus Split</string>
+    <string name="fire_title">FIRE &amp; Coast-FIRE</string>
+    <string name="fire_achieved_now">Achieved now!</string>
+    <string name="fire_timeline_format">%1$d yrs (Age %2$d)</string>
+    <string name="fire_coast_reached">Reached!</string>
+    <string name="fire_coast_gap">Gap: %1$s</string>
+    <string name="fire_share_body">FIRE &amp; Coast-FIRE Plan — CalcHub\nMonthly Expenses (today): %1$s\nTarget FIRE Corpus: %2$s\nEstimated Timeline: %3$s\nCoast-FIRE Target (Age 60): %4$s (%5$s)</string>
+    <string name="fire_target_corpus">Target FIRE Corpus</string>
+    <string name="fire_time_to_fire">Time to FIRE</string>
+    <string name="fire_coast_target">Coast-FIRE Target (Age 60)</string>
+    <string name="fire_coast_status">Coast-FIRE Status</string>
+    <string name="fire_preset_starter">Starter ₹40K/mo</string>
+    <string name="fire_preset_metro">Metro ₹80K/mo</string>
+    <string name="fire_preset_fat">Fat FIRE ₹1.5L/mo</string>
+    <string name="fire_monthly_expenses">Monthly Expenses (Today)</string>
+    <string name="fire_existing_portfolio">Existing Portfolio</string>
+    <string name="fire_monthly_sip">Monthly Investment (SIP)</string>
+    <string name="fire_swr">Safe Withdrawal Rate</string>
+    <string name="fire_tooltip_term">What is Coast-FIRE?</string>
+    <string name="fire_tooltip_body">The amount you need invested today so compounding alone reaches your FIRE goal by age 60 without adding another rupee.</string>
+    <string name="fire_donut_grow">To Grow</string>
+    <string name="fire_donut_center">FIRE Progress</string>
+    <string name="gratuity_title">Gratuity Calculator</string>
+    <string name="gratuity_total">Total Gratuity</string>
+    <string name="gratuity_tax_free">Tax Free Amount</string>
+    <string name="gratuity_taxable">Taxable Amount</string>
+    <string name="gratuity_last_salary">Last Drawn Salary</string>
+    <string name="gratuity_years_service">Years of Service</string>
+
+    <!-- EMI & Loans -->
+    <string name="emi_title">EMI Calculator</string>
+    <string name="emi_recent_params">%1$s @ %2$s%% · %3$d yrs</string>
+    <string name="emi_recent_secondary">Total interest %1$s</string>
+    <string name="emi_vault_title">EMI %1$s</string>
+    <string name="emi_vault_summary">%1$s%% · %2$d yrs</string>
+    <string name="emi_vault_snackbar">Saved EMI scenario to Vault</string>
+    <string name="emi_donut_center">Interest Share</string>
+    <string name="emi_loan_tenure">Loan Tenure</string>
+
+    <string name="home_loan_title">Home Loan EMI</string>
+    <string name="home_loan_mode_standard">Standard EMI</string>
+    <string name="home_loan_mode_extra">+1 Extra EMI / yr</string>
+    <string name="home_loan_recent_secondary">Save %1$s with +1 EMI/yr</string>
+    <string name="home_loan_vault_title">Home Loan %1$s</string>
+    <string name="home_loan_vault_snackbar">Saved Home Loan scenario to Vault</string>
+    <string name="home_loan_interest_extra">Interest (With +1 EMI/yr)</string>
+    <string name="home_loan_total_outflow">Total Outflow</string>
+    <string name="home_loan_prepay_active">Prepayment Active</string>
+    <string name="home_loan_prepay_hack">Prepay Hack: +1 Extra EMI / yr</string>
+    <string name="home_loan_closes_sooner">Closes %1$dy %2$dm sooner (%3$d EMIs vs %4$d)</string>
+    <string name="home_loan_amount_label">Home Loan Amount</string>
+
+    <string name="buy_vs_rent_title">Buy vs. Rent</string>
+    <string name="buy_vs_rent_buying_leads">Buying leads by %1$s</string>
+    <string name="buy_vs_rent_rent_leads">Rent + SIP leads by %1$s</string>
+    <string name="buy_vs_rent_share_body">Buy vs. Rent Analysis — CalcHub\nHome Price: %1$s vs Rent: %2$s/mo (%3$d yrs)\nVerdict: %4$s\nBuy Equity: %5$s\nRent + SIP Portfolio: %6$s</string>
+    <string name="buy_vs_rent_buy_equity_row">Buy: Future Home Equity</string>
+    <string name="buy_vs_rent_rent_sip_row">Rent + SIP: Portfolio</string>
+    <string name="buy_vs_rent_monthly_emi_row">Home Loan Monthly EMI</string>
+    <string name="buy_vs_rent_total_rent_row">Total Rent Paid</string>
+    <string name="buy_vs_rent_preset_60l">₹60L 2BHK</string>
+    <string name="buy_vs_rent_preset_1_2cr">₹1.2Cr Metro</string>
+    <string name="buy_vs_rent_preset_2cr">₹2Cr Upgrade</string>
+    <string name="buy_vs_rent_property_price">Property Price</string>
+    <string name="buy_vs_rent_down_payment" formatted="false">Down Payment %</string>
+    <string name="buy_vs_rent_loan_rate">Loan Interest Rate</string>
+    <string name="buy_vs_rent_horizon_tenure">Loan / Horizon Tenure</string>
+    <string name="buy_vs_rent_monthly_rent">Starting Monthly Rent</string>
+    <string name="buy_vs_rent_rent_hike">Annual Rent Hike</string>
+    <string name="buy_vs_rent_appreciation">Home Appreciation (p.a)</string>
+    <string name="buy_vs_rent_sip_return">SIP Return (p.a)</string>
+    <string name="buy_vs_rent_tooltip_body">Compares your future home equity against investing the down payment plus any monthly EMI-minus-rent savings in a SIP.</string>
+    <string name="buy_vs_rent_donut_buy">Buy Equity</string>
+    <string name="buy_vs_rent_donut_rent">Rent + SIP</string>
+    <string name="buy_vs_rent_donut_center">Net Wealth</string>
+
+    <string name="prepay_title">Loan Prepayment</string>
+    <string name="prepay_interest_saved">Total Interest Saved</string>
+    <string name="prepay_tenure_reduced">Tenure Reduced By</string>
+    <string name="prepay_tenure_reduced_val">%1$dy %2$dm (%3$d EMIs)</string>
+    <string name="prepay_base_emi">Monthly Base EMI</string>
+    <string name="prepay_new_interest">New Total Interest</string>
+    <string name="prepay_extra_monthly">Extra Monthly Payment</string>
+    <string name="prepay_lump_sum">One-Time Lump Sum (Yr 1)</string>
+    <string name="prepay_donut_saved">Interest Saved</string>
+    <string name="prepay_donut_paid">Interest Paid</string>
+    <string name="prepay_donut_center">Interest Impact</string>
+
+    <string name="flat_vs_reducing_title">Flat vs Reducing Rate</string>
+    <string name="flat_vs_reducing_flat_emi">Flat Rate EMI</string>
+    <string name="flat_vs_reducing_reducing_emi">Reducing Rate EMI</string>
+    <string name="flat_vs_reducing_monthly_savings">Monthly Savings (Reducing)</string>
+    <string name="flat_vs_reducing_annual_rate">Annual Interest Rate</string>
+
+    <string name="cc_title">Credit Card Payoff</string>
+    <string name="cc_payoff_fixed">Payoff Time (Fixed)</string>
+    <string name="cc_months_format">%1$d months</string>
+    <string name="cc_fixed_interest">Fixed Payment Interest</string>
+    <string name="cc_min_due_time" formatted="false">5% Min-Due Time</string>
+    <string name="cc_min_due_interest" formatted="false">5% Min-Due Interest</string>
+    <string name="cc_interest_saved">Interest Saved vs Min Due</string>
+    <string name="cc_insufficient_warning">Monthly payment does not cover monthly interest (%1$s/mo). Increase payment to clear balance.</string>
+    <string name="cc_card_balance">Card Balance</string>
+    <string name="cc_annual_apr">Annual Interest (APR)</string>
+    <string name="cc_monthly_payment">Monthly Payment</string>
+    <string name="cc_donut_center">Payoff Cost</string>
+
+    <!-- Tax Calculators -->
+    <string name="tax_title">Income Tax FY26</string>
+    <string name="tax_mode_new">New Regime FY26</string>
+    <string name="tax_mode_old">Old Regime</string>
+    <string name="tax_recent_params">%1$s CTC · %2$s</string>
+    <string name="tax_new_saves">New Regime saves %1$s</string>
+    <string name="tax_old_saves">Old Regime saves %1$s</string>
+    <string name="tax_vault_title">Tax on %1$s</string>
+    <string name="tax_vault_summary">%1$s · 80C/D %2$s</string>
+    <string name="tax_vault_snackbar">Saved Tax scenario (%1$s) to Vault</string>
+    <string name="tax_estimated_header">%1$s · ESTIMATED TAX</string>
+    <string name="tax_net_take_home">Net Take-Home (Post Tax)</string>
+    <string name="tax_effective_rate">Effective Tax Rate</string>
+    <string name="tax_winner_new">Winner: New Regime (FY26)</string>
+    <string name="tax_winner_old">Winner: Old Regime</string>
+    <string name="tax_saves_badge">Saves %1$s</string>
+    <string name="tax_new_fy26_card">New FY26 (₹75K Std)</string>
+    <string name="tax_old_slabs_card">Old Regime Slabs</string>
+    <string name="tax_gross_annual_income">Gross Annual Income</string>
+    <string name="tax_old_deductions">Old Regime Deductions (80C/80D/HRA)</string>
+    <string name="tax_donut_net_pay">Net Pay</string>
+    <string name="tax_donut_center">Tax Outflow</string>
+
+    <string name="gst_title">GST Calculator</string>
+    <string name="gst_base_amount">Base Amount</string>
+    <string name="gst_amount">GST Amount</string>
+    <string name="gst_total_amount">Total Amount</string>
+    <string name="gst_input_amount">Amount</string>
+    <string name="gst_rate">GST Rate</string>
+    <string name="gst_inclusive">GST Inclusive</string>
+
+    <string name="hra_title">HRA Calculator</string>
+    <string name="hra_received">HRA Received</string>
+    <string name="hra_exempted">Exempted HRA</string>
+    <string name="hra_taxable">Taxable HRA</string>
+    <string name="hra_basic_annual">Basic Salary (Annual)</string>
+    <string name="hra_received_annual">HRA Received (Annual)</string>
+    <string name="hra_rent_annual">Rent Paid (Annual)</string>
+    <string name="hra_metro_city" formatted="false">Living in Metro City (50% rule)</string>
+
+    <string name="tds_title">TDS Calculator</string>
+    <string name="tds_gross_amount">Gross Amount</string>
+    <string name="tds_deducted">TDS Deducted</string>
+    <string name="tds_rate">TDS Rate</string>
+    <string name="tds_label">TDS</string>
+
+    <string name="cap_gains_title">Capital Gains Tax</string>
+    <string name="cap_gains_asset_equity">Equity / MF</string>
+    <string name="cap_gains_asset_debt">Debt / Property</string>
+    <string name="cap_gains_ltcg">Long-Term (LTCG)</string>
+    <string name="cap_gains_stcg">Short-Term (STCG)</string>
+    <string name="cap_gains_share_body">Capital Gains Tax (%1$s) — CalcHub\n%2$s · %3$d months\nCapital Gain: %4$s\nTax Payable: %5$s\nNet Post-Tax Proceeds: %6$s</string>
+    <string name="cap_gains_rate_badge">%1$s · %2$s%% + 4%% cess</string>
+    <string name="cap_gains_gain_loss">Capital Gain / Loss</string>
+    <string name="cap_gains_taxable">Taxable Gain</string>
+    <string name="cap_gains_tax_payable">Tax Payable</string>
+    <string name="cap_gains_net_proceeds">Net Post-Tax Proceeds</string>
+    <string name="cap_gains_purchase_value">Purchase Value</string>
+    <string name="cap_gains_sale_value">Sale Value</string>
+    <string name="cap_gains_holding_period">Holding Period</string>
+    <string name="cap_gains_tooltip_term">LTCG ₹1.25L Exemption</string>
+    <string name="cap_gains_tooltip_body" formatted="false">Long-term equity gains up to ₹1.25 lakh per financial year are tax-free; gains above that are taxed at 12.5%.</string>
+    <string name="cap_gains_donut_net">Net Gain</string>
+    <string name="cap_gains_donut_center">Gain Split</string>
+
+    <string name="freelance_title">Freelance Tax (44ADA)</string>
+    <string name="freelance_share_body">Freelance 44ADA Tax — CalcHub\nGross Receipts: %1$s\nMonthly Take-Home: %2$s\nEstimated FY26 Tax: %3$s (%4$s%%)\nPost-Tax Hourly Rate: %5$s/hr</string>
+    <string name="freelance_monthly_take_home">Monthly Take-Home</string>
+    <string name="freelance_taxable_profit" formatted="false">Taxable Profit (50% 44ADA)</string>
+    <string name="freelance_fy26_tax">FY26 Tax (%1$s%% eff.)</string>
+    <string name="freelance_post_tax_hourly">Post-Tax Hourly Rate</string>
+    <string name="freelance_hourly_format">%1$s/hr</string>
+    <string name="freelance_tax_saved">Tax Saved vs. No Deduction</string>
+    <string name="freelance_limit_warning">Exceeds ₹75L Sec 44ADA digital limit; regular audit/tax rules may apply.</string>
+    <string name="freelance_preset_8l">₹8L Side Hustle</string>
+    <string name="freelance_preset_18l">₹18L Solo Dev</string>
+    <string name="freelance_preset_40l">₹40L Consultant</string>
+    <string name="freelance_gross_receipts">Annual Gross Receipts</string>
+    <string name="freelance_hours_week">Billable Hours / Week</string>
+    <string name="freelance_weeks_year">Working Weeks / Year</string>
+    <string name="freelance_tooltip_term">Section 44ADA</string>
+    <string name="freelance_tooltip_body" formatted="false">Eligible Indian freelancers &amp; professionals with receipts up to ₹75L can declare 50% of gross receipts as taxable profit without maintaining detailed books.</string>
+    <string name="freelance_donut_take_home">Take-Home</string>
+    <string name="freelance_donut_center">Annual Split</string>
+
+    <!-- Trading & Other -->
+    <string name="brokerage_title">Brokerage Calculator</string>
+    <string name="brokerage_trade_value">Trade Value</string>
+    <string name="brokerage_total_charges">Total Charges</string>
+    <string name="brokerage_rate">Brokerage Rate</string>
+    <string name="brokerage_intraday">Intraday Trade</string>
+
+    <string name="cagr_title">CAGR Calculator</string>
+    <string name="cagr_label">CAGR</string>
+    <string name="cagr_total_return">Total Return</string>
+    <string name="cagr_absolute_gain">Absolute Gain</string>
+    <string name="cagr_initial_value">Initial Value</string>
+    <string name="cagr_final_value">Final Value</string>
+    <string name="cagr_donut_initial">Initial</string>
+    <string name="cagr_donut_gain">Gain</string>
+
+    <string name="xirr_title">XIRR Calculator</string>
+    <string name="xirr_profit">Profit</string>
+    <string name="xirr_return_pct" formatted="false">Return %</string>
+    <string name="xirr_cashflows">Cashflows</string>
+    <string name="xirr_inv_1">Investment 1</string>
+    <string name="xirr_inv_2">Investment 2</string>
+    <string name="xirr_inv_3">Investment 3</string>
+    <string name="xirr_current_value">Current Value</string>
+
+    <string name="margin_title">Margin Calculator</string>
+    <string name="margin_required">Margin Required</string>
+    <string name="margin_exposure">Exposure</string>
+    <string name="margin_leverage">Leverage</string>
+
+    <string name="stock_avg_title">Stock Average Calculator</string>
+    <string name="stock_avg_total_qty">Total Quantity</string>
+    <string name="stock_avg_shares_format">%1$.0f shares</string>
+    <string name="stock_avg_price">Average Price</string>
+    <string name="stock_avg_first_purchase">First Purchase</string>
+    <string name="stock_avg_second_purchase">Second Purchase</string>
+
+    <string name="salary_title">Salary Calculator</string>
+    <string name="salary_mode_ctc">CTC Mode</string>
+    <string name="salary_mode_custom">Custom</string>
+    <string name="salary_share_ctc">Salary CTC Breakdown — CalcHub\nAnnual CTC: %1$s\nMonthly In-Hand: %2$s\nMonthly Gross: %3$s\nPF / PT / Income Tax (mo): %4$s / %5$s / %6$s\nAnnual Take-Home: %7$s</string>
+    <string name="salary_share_custom">Salary Net Pay — CalcHub\nGross Salary: %1$s\nTotal Deductions: %2$s\nNet Monthly Salary: %3$s</string>
+    <string name="salary_monthly_in_hand">Monthly In-Hand</string>
+    <string name="salary_monthly_gross">Monthly Gross (Fixed)</string>
+    <string name="salary_employee_pf">Employee PF / mo</string>
+    <string name="salary_prof_tax">Prof. Tax / mo</string>
+    <string name="salary_income_tax_mo">Income Tax / mo (FY26 New)</string>
+    <string name="salary_annual_take_home">Annual Take-Home</string>
+    <string name="salary_preset_6l">First Job ₹6L</string>
+    <string name="salary_preset_10l">₹10L CTC</string>
+    <string name="salary_preset_15l">₹15L CTC</string>
+    <string name="salary_preset_24l">₹24L CTC</string>
+    <string name="salary_annual_ctc">Annual CTC</string>
+    <string name="salary_variable_bonus" formatted="false">Variable Bonus %</string>
+    <string name="salary_basic_pct" formatted="false">Basic % of Fixed</string>
+    <string name="salary_pf_cap">Monthly PF Cap</string>
+    <string name="salary_tooltip_term">CTC vs. In-Hand</string>
+    <string name="salary_tooltip_body">CTC includes employer PF and variable bonus; your monthly in-hand deducts employee PF, professional tax, and FY26 New Regime income tax.</string>
+    <string name="salary_donut_in_hand">In-Hand</string>
+    <string name="salary_donut_pf_pt">PF &amp; PT</string>
+    <string name="salary_donut_center">Monthly Split</string>
+    <string name="salary_gross_salary">Gross Salary</string>
+    <string name="salary_total_deductions">Total Deductions</string>
+    <string name="salary_net_salary">Net Salary</string>
+    <string name="salary_basic_salary">Basic Salary</string>
+    <string name="salary_hra">HRA</string>
+    <string name="salary_other_allowances">Other Allowances</string>
+    <string name="salary_pf_deduction">PF Deduction</string>
+    <string name="salary_donut_take_home">Take Home</string>
+    <string name="salary_donut_deductions">Deductions</string>
+    <string name="salary_donut_pay_split">Pay Split</string>
+
+    <string name="inflation_title">Inflation Calculator</string>
+    <string name="inflation_current_price">Current Price</string>
+    <string name="inflation_price_increase">Price Increase</string>
+    <string name="inflation_future_price">Future Price</string>
+    <string name="inflation_donut_increase">Increase</string>
+
+    <string name="simple_interest_title">Simple Interest Calculator</string>
+    <string name="compound_interest_title">Compound Interest Calculator</string>
+    <string name="compound_interest_freq">Compounding Frequency</string>
+</resources>

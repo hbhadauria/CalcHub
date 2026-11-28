@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.ResultRow
@@ -26,18 +28,18 @@ fun FlatVsReducingCalculatorScreen(onBackClick: () -> Unit) {
     val currencyFormat = rememberInrFormat(maxFractionDigits = 2)
 
     StandardResultsCalculatorLayout(
-        title = "Flat vs Reducing Rate",
+        title = stringResource(R.string.flat_vs_reducing_title),
         calculatorId = "flat_vs_reducing",
         onBackClick = onBackClick,
         resultsContent = {
-            ResultRow("Flat Rate EMI", currencyFormat.format(results.first))
-            ResultRow("Reducing Rate EMI", currencyFormat.format(results.second))
-            ResultRow("Monthly Savings (Reducing)", currencyFormat.format(results.third), isTotal = true)
+            ResultRow(stringResource(R.string.flat_vs_reducing_flat_emi), currencyFormat.format(results.first))
+            ResultRow(stringResource(R.string.flat_vs_reducing_reducing_emi), currencyFormat.format(results.second))
+            ResultRow(stringResource(R.string.flat_vs_reducing_monthly_savings), currencyFormat.format(results.third), isTotal = true)
         },
         inputsContent = {
-            CalculatorInput("Loan Amount", loanAmount, { loanAmount = it }, 10000.0..10000000.0, "₹")
-            CalculatorInput("Annual Interest Rate", flatRate, { flatRate = it }, 1.0..30.0, "%")
-            CalculatorInput("Tenure", tenureYears, { tenureYears = it }, 1.0..30.0, "Yr")
+            CalculatorInput(stringResource(R.string.label_loan_amount), loanAmount, { loanAmount = it }, 10000.0..10000000.0, "₹")
+            CalculatorInput(stringResource(R.string.flat_vs_reducing_annual_rate), flatRate, { flatRate = it }, 1.0..30.0, "%")
+            CalculatorInput(stringResource(R.string.label_tenure), tenureYears, { tenureYears = it }, 1.0..30.0, "Yr")
         }
     )
 }

@@ -1,5 +1,6 @@
 package com.hsb.calchub.ui.screens.capital_gains
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -17,14 +18,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.FinanceTermTooltip
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
-import com.hsb.calchub.ui.components.NeonCard
+import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.SegmentedPillGroup
 import com.hsb.calchub.ui.components.rememberInrFormat
@@ -32,9 +36,9 @@ import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private enum class AssetTypeOption(val label: String, val isEquity: Boolean) {
-    EQUITY("Equity / MF", true),
-    OTHER("Debt / Property", false)
+private enum class AssetTypeOption(@StringRes val labelRes: Int, val isEquity: Boolean) {
+    EQUITY(R.string.cap_gains_asset_equity, true),
+    OTHER(R.string.cap_gains_asset_debt, false)
 }
 
 /**
@@ -42,6 +46,7 @@ private enum class AssetTypeOption(val label: String, val isEquity: Boolean) {
  */
 @Composable
 fun CapitalGainsCalculatorScreen(onBackClick: () -> Unit) {
+    val resources = LocalResources.current
     var assetType by rememberSaveable { mutableStateOf(AssetTypeOption.EQUITY) }
     var purchaseValue by rememberSaveable { mutableDoubleStateOf(300_000.0) }
     var saleValue by rememberSaveable { mutableDoubleStateOf(550_000.0) }
@@ -57,73 +62,86 @@ fun CapitalGainsCalculatorScreen(onBackClick: () -> Unit) {
     }
     val currencyFormat = rememberInrFormat()
 
-    val shareSummary = remember(assetType, purchaseValue, saleValue, holdingMonths, result) {
-        val termLabel = if (result.isLongTerm) "Long-Term (LTCG)" else "Short-Term (STCG)"
-        buildString {
-            append("Capital Gains Tax (${assetType.label}) — CalcHub\n")
-            append("$termLabel · ${holdingMonths.roundToInt()} months\n")
-            append("Capital Gain: ${currencyFormat.format(result.capitalGain)}\n")
-            append("Tax Payable: ${currencyFormat.format(result.totalTax)}\n")
-            append("Net Post-Tax Proceeds: ${currencyFormat.format(result.netProceeds)}")
-        }
+    val shareSummary = remember(assetType, purchaseValue, saleValue, holdingMonths, result, resources) {
+        val termLabel = resources.getString(
+            if (result.isLongTerm) R.string.cap_gains_ltcg else R.string.cap_gains_stcg
+        )
+        val assetLabel = resources.getString(assetType.labelRes)
+        resources.getString(
+            R.string.cap_gains_share_body,
+            assetLabel,
+            termLabel,
+            holdingMonths.roundToInt(),
+            currencyFormat.format(result.capitalGain),
+            currencyFormat.format(result.totalTax),
+            currencyFormat.format(result.netProceeds)
+        )
     }
 
     CalculatorScrollScaffold(
-        title = "Capital Gains Tax",
+        title = stringResource(R.string.cap_gains_title),
         onBackClick = onBackClick,
         calculatorId = "capital_gains",
         shareSummary = shareSummary
     ) {
         val tokens = LocalCalcHubTokens.current
+        val equityLabel = stringResource(AssetTypeOption.EQUITY.labelRes)
+        val debtLabel = stringResource(AssetTypeOption.OTHER.labelRes)
         SegmentedPillGroup(
             options = AssetTypeOption.entries,
             selectedOption = assetType,
             onOptionSelected = { assetType = it },
-            labelProvider = { it.label },
+            labelProvider = { if (it == AssetTypeOption.EQUITY) equityLabel else debtLabel },
             modifier = Modifier.fillMaxWidth()
         )
 
-        NeonCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
-            val termLabel = if (result.isLongTerm) "Long-Term (LTCG)" else "Short-Term (STCG)"
+        CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
+            val termLabel = stringResource(
+                if (result.isLongTerm) R.string.cap_gains_ltcg else R.string.cap_gains_stcg
+            )
             Text(
-                text = "$termLabel · ${String.format(Locale.US, "%.1f", result.baseRatePercent)}% + 4% cess",
+                text = stringResource(
+                    R.string.cap_gains_rate_badge,
+                    termLabel,
+                    String.format(Locale.US, "%.1f", result.baseRatePercent)
+                ),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 color = tokens.accentPrimary
             )
             Spacer(modifier = Modifier.height(6.dp))
-            ResultRow("Capital Gain / Loss", currencyFormat.format(result.capitalGain))
-            ResultRow("Taxable Gain", currencyFormat.format(result.taxableGain))
-            ResultRow("Tax Payable", currencyFormat.format(result.totalTax), isTotal = true)
+            ResultRow(stringResource(R.string.cap_gains_gain_loss), currencyFormat.format(result.capitalGain))
+            ResultRow(stringResource(R.string.cap_gains_taxable), currencyFormat.format(result.taxableGain))
+            ResultRow(stringResource(R.string.cap_gains_tax_payable), currencyFormat.format(result.totalTax), isTotal = true)
             HorizontalDivider(color = tokens.cardBorder, modifier = Modifier.padding(vertical = 6.dp))
-            ResultRow("Net Post-Tax Proceeds", currencyFormat.format(result.netProceeds))
+            ResultRow(stringResource(R.string.cap_gains_net_proceeds), currencyFormat.format(result.netProceeds))
         }
 
-        NeonCard {
+        CalcHubCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CalculatorInput(
-                    label = "Purchase Value",
+                    label = stringResource(R.string.cap_gains_purchase_value),
                     value = purchaseValue,
                     onValueChange = { purchaseValue = it },
                     range = 1000.0..10_000_000.0,
                     symbol = "₹"
                 )
                 CalculatorInput(
-                    label = "Sale Value",
+                    label = stringResource(R.string.cap_gains_sale_value),
                     value = saleValue,
                     onValueChange = { saleValue = it },
                     range = 1000.0..20_000_000.0,
                     symbol = "₹"
                 )
                 CalculatorInput(
-                    label = "Holding Period",
+                    label = stringResource(R.string.cap_gains_holding_period),
                     value = holdingMonths,
                     onValueChange = { holdingMonths = it },
                     range = 1.0..120.0,
                     symbol = "Mo"
                 )
                 FinanceTermTooltip(
-                    term = "LTCG ₹1.25L Exemption",
-                    explanation = "Long-term equity gains up to ₹1.25 lakh per financial year are tax-free; gains above that are taxed at 12.5%."
+                    term = stringResource(R.string.cap_gains_tooltip_term),
+                    explanation = stringResource(R.string.cap_gains_tooltip_body)
                 )
             }
         }
@@ -132,9 +150,9 @@ fun CapitalGainsCalculatorScreen(onBackClick: () -> Unit) {
             InvestedReturnsDonutCard(
                 invested = (result.capitalGain - result.totalTax).coerceAtLeast(0.0),
                 returns = result.totalTax,
-                investedLabel = "Net Gain",
-                returnsLabel = "Tax",
-                centerLabelText = "Gain Split",
+                investedLabel = stringResource(R.string.cap_gains_donut_net),
+                returnsLabel = stringResource(R.string.label_tax),
+                centerLabelText = stringResource(R.string.cap_gains_donut_center),
                 useGainLossColors = true
             )
         }

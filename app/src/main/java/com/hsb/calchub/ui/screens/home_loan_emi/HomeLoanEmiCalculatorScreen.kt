@@ -1,5 +1,6 @@
 package com.hsb.calchub.ui.screens.home_loan_emi
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,8 +24,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.data.repository.RecentCalculation
 import com.hsb.calchub.data.repository.SavedScenario
 import com.hsb.calchub.di.LocalAppContainer
@@ -43,9 +47,9 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private enum class HomeLoanPlanMode(val label: String) {
-    STANDARD("Standard EMI"),
-    EXTRA_EMI("+1 Extra EMI / yr")
+private enum class HomeLoanPlanMode(@StringRes val labelRes: Int) {
+    STANDARD(R.string.home_loan_mode_standard),
+    EXTRA_EMI(R.string.home_loan_mode_extra)
 }
 
 /**
@@ -55,6 +59,7 @@ private enum class HomeLoanPlanMode(val label: String) {
 @Composable
 fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
     val userDataRepository = LocalAppContainer.current.userDataRepository
+    val resources = LocalResources.current
 
     var mode by rememberSaveable { mutableStateOf(HomeLoanPlanMode.STANDARD) }
     var loanAmount by rememberSaveable { mutableDoubleStateOf(5_000_000.0) }
@@ -84,14 +89,19 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
     val compactLoan = remember(loanAmount) { formatCompactINR(loanAmount, inrFormat) }
     val compactSaved = remember(interestSaved) { formatCompactINR(interestSaved, inrFormat) }
 
-    LaunchedEffect(loanAmount, interestRate, yearsInt, emi) {
+    LaunchedEffect(loanAmount, interestRate, yearsInt, emi, resources) {
         userDataRepository.updateLastUsed(
             RecentCalculation(
                 route = "home_loan_emi",
-                calculatorName = "Home Loan EMI",
-                paramsSummary = "$compactLoan @ ${String.format(Locale.US, "%.1f", interestRate)}% · $yearsInt yrs",
-                formattedValue = "${inrFormat.format(emi)}/mo",
-                secondarySummary = "Save $compactSaved with +1 EMI/yr"
+                calculatorName = resources.getString(R.string.home_loan_title),
+                paramsSummary = resources.getString(
+                    R.string.emi_recent_params,
+                    compactLoan,
+                    String.format(Locale.US, "%.1f", interestRate),
+                    yearsInt
+                ),
+                formattedValue = resources.getString(R.string.format_per_month, inrFormat.format(emi)),
+                secondarySummary = resources.getString(R.string.home_loan_recent_secondary, compactSaved)
             )
         )
     }
@@ -104,18 +114,22 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
             SavedScenario(
                 id = "home_loan_${System.currentTimeMillis()}",
                 route = "home_loan_emi",
-                title = "Home Loan $compactLoan",
-                summary = "${String.format(Locale.US, "%.1f", interestRate)}% · $yearsInt yrs",
-                resultFormatted = "${inrFormat.format(emi)}/mo"
+                title = resources.getString(R.string.home_loan_vault_title, compactLoan),
+                summary = resources.getString(
+                    R.string.emi_vault_summary,
+                    String.format(Locale.US, "%.1f", interestRate),
+                    yearsInt
+                ),
+                resultFormatted = resources.getString(R.string.format_per_month, inrFormat.format(emi))
             )
         )
         scope.launch {
-            snackbarHostState.showSnackbar("Saved Home Loan scenario to Vault")
+            snackbarHostState.showSnackbar(resources.getString(R.string.home_loan_vault_snackbar))
         }
     }
 
     CalculatorScrollScaffold(
-        title = "Home Loan EMI",
+        title = stringResource(R.string.home_loan_title),
         onBackClick = onBackClick,
         calculatorId = "home_loan_emi",
         onSaveScenario = saveToVault,
@@ -123,22 +137,28 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
         bottomSpacerHeight = 24.dp
     ) {
         val tokens = LocalCalcHubTokens.current
+        val standardLabel = stringResource(HomeLoanPlanMode.STANDARD.labelRes)
+        val extraLabel = stringResource(HomeLoanPlanMode.EXTRA_EMI.labelRes)
         SegmentedPillGroup(
             options = HomeLoanPlanMode.entries,
             selectedOption = mode,
             onOptionSelected = { mode = it },
-            labelProvider = { it.label },
+            labelProvider = { if (it == HomeLoanPlanMode.STANDARD) standardLabel else extraLabel },
             modifier = Modifier.fillMaxWidth()
         )
 
         ResultCardWithLabels(
-            label1 = "Monthly EMI",
+            label1 = stringResource(R.string.label_monthly_emi),
             value1 = emi,
-            label2 = "Principal Amount",
+            label2 = stringResource(R.string.label_principal_amount),
             value2 = loanAmount,
-            label3 = if (isPrepay) "Interest (With +1 EMI/yr)" else "Total Interest",
+            label3 = if (isPrepay) {
+                stringResource(R.string.home_loan_interest_extra)
+            } else {
+                stringResource(R.string.label_total_interest)
+            },
             value3 = displayedInterest,
-            label4 = "Total Outflow",
+            label4 = stringResource(R.string.home_loan_total_outflow),
             value4 = displayedTotal
         )
 
@@ -156,14 +176,24 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isPrepay) "Prepayment Active" else "Prepay Hack: +1 Extra EMI / yr",
+                        text = if (isPrepay) {
+                            stringResource(R.string.home_loan_prepay_active)
+                        } else {
+                            stringResource(R.string.home_loan_prepay_hack)
+                        },
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         color = tokens.gainInk
                     )
                     val yrsOff = monthsSaved / 12
                     val mosOff = monthsSaved % 12
                     Text(
-                        text = "Closes ${yrsOff}y ${mosOff}m sooner (${prepaySchedule.totalMonths} EMIs vs ${yearsInt * 12})",
+                        text = stringResource(
+                            R.string.home_loan_closes_sooner,
+                            yrsOff,
+                            mosOff,
+                            prepaySchedule.totalMonths,
+                            yearsInt * 12
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = tokens.inkSecondary
                     )
@@ -186,10 +216,10 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
             onInterestRateChange = { interestRate = it },
             tenureYears = tenureYears,
             onTenureYearsChange = { tenureYears = it },
-            loanLabel = "Home Loan Amount",
+            loanLabel = stringResource(R.string.home_loan_amount_label),
             loanRange = 500_000.0..50_000_000.0,
             rateRange = 6.0..15.0,
-            tenureLabel = "Tenure",
+            tenureLabel = stringResource(R.string.label_tenure),
             tenureRange = 5.0..30.0
         )
 
