@@ -43,8 +43,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 import java.text.NumberFormat
 import java.util.Locale
@@ -80,9 +82,9 @@ fun WealthGrowthSplineChart(
     val formatter = rememberInrFormatter()
     val pillLabel = if (scrubbedIndex in safePoints.indices) {
         val pt = safePoints[scrubbedIndex]
-        "Yr $scrubbedIndex · ${formatCompactINR(pt.second, formatter)}"
+        stringResource(R.string.chart_yr_prefix_value, scrubbedIndex, formatCompactINR(pt.second, formatter))
     } else {
-        "Drag curve to scrub"
+        stringResource(R.string.chart_drag_to_scrub)
     }
 
     ChartHeaderSurfaceCard(
@@ -230,9 +232,9 @@ fun WealthGrowthSplineChart(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 val maxYr = (safePoints.size - 1).coerceAtLeast(1)
-                Text("Yr 0", style = MaterialTheme.typography.labelMedium, color = tokens.inkMuted)
-                Text("Yr ${maxYr / 2}", style = MaterialTheme.typography.labelMedium, color = tokens.inkMuted)
-                Text("Yr $maxYr", style = MaterialTheme.typography.labelMedium, color = tokens.inkMuted)
+                Text(stringResource(R.string.chart_yr_label, 0), style = MaterialTheme.typography.labelMedium, color = tokens.inkMuted)
+                Text(stringResource(R.string.chart_yr_label, maxYr / 2), style = MaterialTheme.typography.labelMedium, color = tokens.inkMuted)
+                Text(stringResource(R.string.chart_yr_label, maxYr), style = MaterialTheme.typography.labelMedium, color = tokens.inkMuted)
             }
         }
 }
@@ -251,13 +253,18 @@ fun LoanAmortizationChart(
     val formatter = rememberInrFormatter()
     val label = if (selectedYearIdx in yearlyBreakdown.indices) {
         val (p, i) = yearlyBreakdown[selectedYearIdx]
-        "Yr ${selectedYearIdx + 1}: P ${formatCompactINR(p, formatter)} · I ${formatCompactINR(i, formatter)}"
+        stringResource(
+            R.string.chart_loan_year_breakdown,
+            selectedYearIdx + 1,
+            formatCompactINR(p, formatter),
+            formatCompactINR(i, formatter)
+        )
     } else {
-        "Crossover Yr $crossoverYear"
+        stringResource(R.string.chart_crossover_badge, crossoverYear)
     }
 
     ChartHeaderSurfaceCard(
-        title = "Yearly Principal vs Interest",
+        title = stringResource(R.string.chart_loan_amortization_title),
         badgeLabel = label,
         modifier = modifier
     ) {
@@ -321,7 +328,7 @@ fun LoanAmortizationChart(
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = "From Year $crossoverYear you pay more principal than interest",
+                    text = stringResource(R.string.chart_crossover_banner, crossoverYear),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = tokens.gainInk
@@ -346,8 +353,8 @@ fun FireTimelineChart(
     val retPct = ((retireAge - 18) / 67f).coerceIn(curPct + 0.08f, 0.96f)
 
     ChartHeaderSurfaceCard(
-        title = "Life Timeline (Age 18–85)",
-        badgeLabel = "Save ${saveYears}y · Retire ${retireYears}y",
+        title = stringResource(R.string.chart_fire_timeline_title),
+        badgeLabel = stringResource(R.string.chart_fire_timeline_badge, saveYears, retireYears),
         modifier = modifier
     ) {
             Spacer(modifier = Modifier.height(10.dp))
@@ -383,9 +390,9 @@ fun FireTimelineChart(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Now $currentAge", style = MaterialTheme.typography.labelMedium, color = tokens.inkMuted)
-                Text("Retire @ $retireAge", style = MaterialTheme.typography.labelMedium, color = tokens.inkPrimary)
-                Text("Age 85", style = MaterialTheme.typography.labelMedium, color = tokens.inkMuted)
+                Text(stringResource(R.string.chart_fire_now_age, currentAge), style = MaterialTheme.typography.labelMedium, color = tokens.inkMuted)
+                Text(stringResource(R.string.chart_fire_retire_at, retireAge), style = MaterialTheme.typography.labelMedium, color = tokens.inkPrimary)
+                Text(stringResource(R.string.chart_fire_end_age), style = MaterialTheme.typography.labelMedium, color = tokens.inkMuted)
             }
         }
 }

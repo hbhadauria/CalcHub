@@ -1,6 +1,8 @@
 package com.hsb.calchub.ui.components
 
 import android.content.Intent
+import android.content.res.Resources
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,8 +35,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.data.repository.RecentCalculation
 import com.hsb.calchub.data.repository.SavedScenario
 import com.hsb.calchub.di.LocalAppContainer
@@ -45,15 +50,21 @@ import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 import com.hsb.calchub.ui.theme.ProvideCategoryAccent
 import kotlinx.coroutines.launch
 
-fun CalculatorCategory.label(): String = when (this) {
-    CalculatorCategory.POPULAR -> "Popular"
-    CalculatorCategory.INVESTMENT -> "Investment"
-    CalculatorCategory.LOAN -> "Loan"
-    CalculatorCategory.TAX -> "Tax"
-    CalculatorCategory.RETIREMENT -> "Retirement"
-    CalculatorCategory.TRADING -> "Trading"
-    CalculatorCategory.OTHER -> "Other"
+@StringRes
+fun CalculatorCategory.labelRes(): Int = when (this) {
+    CalculatorCategory.POPULAR -> R.string.category_popular
+    CalculatorCategory.INVESTMENT -> R.string.category_investment
+    CalculatorCategory.LOAN -> R.string.category_loan
+    CalculatorCategory.TAX -> R.string.category_tax
+    CalculatorCategory.RETIREMENT -> R.string.category_retirement
+    CalculatorCategory.TRADING -> R.string.category_trading
+    CalculatorCategory.OTHER -> R.string.category_other
 }
+
+@Composable
+fun CalculatorCategory.label(): String = stringResource(labelRes())
+
+fun CalculatorCategory.label(resources: Resources): String = resources.getString(labelRes())
 
 /**
  * Shared scaffold across all 34 calculator screens.
@@ -79,32 +90,46 @@ fun CalculatorScaffold(
 
     val meta = remember(calculatorId) { findCalculatorByRoute(calculatorId) }
     val category = remember(calculatorId) { categoryForRoute(calculatorId) }
-    val resolvedSubtitle = subtitle ?: meta.subtitle.ifBlank { "${category.label()} Calculator" }
+    val categoryLabel = category.label()
+    val resolvedSubtitle = subtitle ?: meta.subtitle.ifBlank {
+        stringResource(R.string.scaffold_category_calculator, categoryLabel)
+    }
     val context = LocalContext.current
-    val resolvedShareText = remember(shareSummary, meta.name, title, resolvedSubtitle, meta.formula) {
+    val resources = LocalResources.current
+    val resolvedShareText = remember(shareSummary, meta.name, title, resolvedSubtitle, meta.formula, resources) {
         shareSummary ?: buildString {
-            append(meta.name.ifBlank { title })
-            append(" — CalcHub\n")
-            append(resolvedSubtitle)
-            if (meta.formula.isNotBlank()) {
-                append("\nFormula: ")
-                append(meta.formula)
+            val displayName = meta.name.ifBlank { title }
+            val formulaLine = if (meta.formula.isNotBlank()) {
+                resources.getString(R.string.scaffold_share_formula_line, meta.formula)
+            } else {
+                ""
             }
-            append("\nCalculated 100% offline with CalcHub")
+            append(
+                resources.getString(
+                    R.string.scaffold_share_default,
+                    displayName,
+                    resolvedSubtitle,
+                    formulaLine
+                )
+            )
         }
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(calculatorId) {
+    LaunchedEffect(calculatorId, resources) {
         userDataRepository.updateLastUsed(
             RecentCalculation(
                 route = calculatorId,
                 calculatorName = meta.name.ifBlank { title },
                 paramsSummary = resolvedSubtitle,
-                formattedValue = meta.sampleValue.ifBlank { "Ready" },
-                secondarySummary = meta.formula.ifBlank { "Live offline calculation" }
+                formattedValue = meta.sampleValue.ifBlank {
+                    resources.getString(R.string.scaffold_recent_ready)
+                },
+                secondarySummary = meta.formula.ifBlank {
+                    resources.getString(R.string.scaffold_recent_secondary)
+                }
             )
         )
     }
@@ -113,17 +138,22 @@ fun CalculatorScaffold(
         val tokens = LocalCalcHubTokens.current
 
         val saveAction: () -> Unit = onSaveScenario ?: {
+            val displayName = meta.name.ifBlank { title }
             userDataRepository.saveScenario(
                 SavedScenario(
                     id = "${calculatorId}_${System.currentTimeMillis()}",
                     route = calculatorId,
-                    title = meta.name.ifBlank { title },
+                    title = displayName,
                     summary = resolvedSubtitle,
-                    resultFormatted = meta.sampleValue.ifBlank { "Saved" }
+                    resultFormatted = meta.sampleValue.ifBlank {
+                        resources.getString(R.string.scaffold_saved_status)
+                    }
                 )
             )
             scope.launch {
-                snackbarHostState.showSnackbar("Saved ${meta.name.ifBlank { title }} to Vault")
+                snackbarHostState.showSnackbar(
+                    resources.getString(R.string.scaffold_saved_snackbar, displayName)
+                )
             }
         }
 
@@ -136,7 +166,7 @@ fun CalculatorScaffold(
                 containerColor = Color.Transparent,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 topBar = {
-                    NeonHeader(
+                    CalcHubHeader(
                         title = title,
                         subtitle = resolvedSubtitle,
                         isFavorite = isFavorite,
@@ -151,10 +181,16 @@ fun CalculatorScaffold(
                                 onClick = {
                                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                         type = "text/plain"
-                                        putExtra(Intent.EXTRA_SUBJECT, "$title — CalcHub")
+                                        putExtra(
+                                            Intent.EXTRA_SUBJECT,
+                                            resources.getString(R.string.scaffold_share_subject, title)
+                                        )
                                         putExtra(Intent.EXTRA_TEXT, resolvedShareText)
                                     }
-                                    val chooser = Intent.createChooser(shareIntent, "Share calculation").apply {
+                                    val chooser = Intent.createChooser(
+                                        shareIntent,
+                                        resources.getString(R.string.scaffold_share_chooser)
+                                    ).apply {
                                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     }
                                     runCatching { context.startActivity(chooser) }
@@ -163,7 +199,7 @@ fun CalculatorScaffold(
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Rounded.Share,
-                                        contentDescription = "Share calculation summary",
+                                        contentDescription = stringResource(R.string.scaffold_share_cd),
                                         tint = tokens.inkPrimary,
                                         modifier = Modifier.size(19.dp)
                                     )
@@ -179,7 +215,7 @@ fun CalculatorScaffold(
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Rounded.BookmarkAdd,
-                                        contentDescription = "Save scenario to Vault",
+                                        contentDescription = stringResource(R.string.scaffold_save_to_vault_cd),
                                         tint = tokens.accentPrimary,
                                         modifier = Modifier.size(20.dp)
                                     )

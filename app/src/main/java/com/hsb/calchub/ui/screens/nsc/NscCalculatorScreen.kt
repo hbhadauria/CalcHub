@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.StandardInvestmentCalculatorLayout
@@ -26,7 +28,7 @@ fun NscCalculatorScreen(onBackClick: () -> Unit) {
     }
 
     StandardInvestmentCalculatorLayout(
-        title = "NSC Calculator",
+        title = stringResource(R.string.nsc_title),
         calculatorId = "nsc",
         onBackClick = onBackClick,
         investedAmount = results.first,
@@ -35,21 +37,21 @@ fun NscCalculatorScreen(onBackClick: () -> Unit) {
     ) {
         val tokens = LocalCalcHubTokens.current
         CalculatorInput(
-            label = "Investment Amount",
+            label = stringResource(R.string.label_investment_amount),
             value = investment,
             onValueChange = { investment = it },
             range = 1000.0..10000000.0,
             symbol = "₹"
         )
         CalculatorInput(
-            label = "Interest Rate (p.a)",
+            label = stringResource(R.string.label_interest_rate_pa),
             value = interestRate,
             onValueChange = { interestRate = it },
             range = 1.0..15.0,
             symbol = "%"
         )
         Text(
-            text = "Fixed 5-year lock-in tenure",
+            text = stringResource(R.string.nsc_lock_in_note),
             style = MaterialTheme.typography.labelMedium,
             color = tokens.inkSecondary
         )

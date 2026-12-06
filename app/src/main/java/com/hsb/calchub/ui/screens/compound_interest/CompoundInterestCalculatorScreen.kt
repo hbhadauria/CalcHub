@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.StandardInvestmentCalculatorLayout
@@ -24,18 +26,18 @@ fun CompoundInterestCalculatorScreen(onBackClick: () -> Unit) {
     }
 
     StandardInvestmentCalculatorLayout(
-        title = "Compound Interest Calculator",
+        title = stringResource(R.string.compound_interest_title),
         calculatorId = "compound_interest",
         onBackClick = onBackClick,
         investedAmount = results.first,
         estimatedReturns = results.second,
         totalValue = results.third,
-        investedLabel = "Principal",
-        returnsLabel = "Interest"
+        investedLabel = stringResource(R.string.label_principal),
+        returnsLabel = stringResource(R.string.label_interest)
     ) {
-        CalculatorInput("Principal Amount", principal, { principal = it }, 1000.0..10000000.0, "₹")
-        CalculatorInput("Interest Rate", rate, { rate = it }, 1.0..30.0, "%")
-        CalculatorInput("Time Period", timeYears, { timeYears = it }, 1.0..30.0, "Yr")
-        CalculatorInput("Compounding Frequency", compoundingFrequency, { compoundingFrequency = it }, 1.0..12.0, "/yr")
+        CalculatorInput(stringResource(R.string.label_principal_amount), principal, { principal = it }, 1000.0..10000000.0, "₹")
+        CalculatorInput(stringResource(R.string.label_interest_rate), rate, { rate = it }, 1.0..30.0, "%")
+        CalculatorInput(stringResource(R.string.label_time_period), timeYears, { timeYears = it }, 1.0..30.0, "Yr")
+        CalculatorInput(stringResource(R.string.compound_interest_freq), compoundingFrequency, { compoundingFrequency = it }, 1.0..12.0, "/yr")
     }
 }

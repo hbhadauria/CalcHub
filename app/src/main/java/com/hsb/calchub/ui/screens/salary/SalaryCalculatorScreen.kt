@@ -1,5 +1,6 @@
 package com.hsb.calchub.ui.screens.salary
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,14 +14,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.DonutChartData
 import com.hsb.calchub.ui.components.FinanceTermTooltip
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
-import com.hsb.calchub.ui.components.NeonCard
+import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.SegmentedPillGroup
 import com.hsb.calchub.ui.components.StandardDonutCard
@@ -30,9 +34,9 @@ import com.hsb.calchub.ui.components.formatCompactINR
 import com.hsb.calchub.ui.components.rememberInrFormat
 import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 
-private enum class SalaryModeOption(val label: String) {
-    CTC("CTC Mode"),
-    CUSTOM("Custom")
+private enum class SalaryModeOption(@StringRes val labelRes: Int) {
+    CTC(R.string.salary_mode_ctc),
+    CUSTOM(R.string.salary_mode_custom)
 }
 
 /**
@@ -41,6 +45,7 @@ private enum class SalaryModeOption(val label: String) {
  */
 @Composable
 fun SalaryCalculatorScreen(onBackClick: () -> Unit) {
+    val resources = LocalResources.current
     var mode by rememberSaveable { mutableStateOf(SalaryModeOption.CTC) }
 
     var annualCtc by rememberSaveable { mutableDoubleStateOf(1_200_000.0) }
@@ -67,116 +72,120 @@ fun SalaryCalculatorScreen(onBackClick: () -> Unit) {
 
     val currencyFormat = rememberInrFormat()
 
-    val shareSummary = remember(mode, ctcResult, customResults) {
+    val shareSummary = remember(mode, ctcResult, customResults, resources) {
         if (mode == SalaryModeOption.CTC) {
-            buildString {
-                append("Salary CTC Breakdown — CalcHub\n")
-                append("Annual CTC: ${formatCompactINR(ctcResult.annualCtc, currencyFormat)}\n")
-                append("Monthly In-Hand: ${currencyFormat.format(ctcResult.monthlyInHand)}\n")
-                append("Monthly Gross: ${currencyFormat.format(ctcResult.monthlyGross)}\n")
-                append("PF / PT / Income Tax (mo): ${currencyFormat.format(ctcResult.monthlyPf)} / ${currencyFormat.format(ctcResult.monthlyProfTax)} / ${currencyFormat.format(ctcResult.monthlyIncomeTax)}\n")
-                append("Annual Take-Home: ${formatCompactINR(ctcResult.annualInHand, currencyFormat)}")
-            }
+            resources.getString(
+                R.string.salary_share_ctc,
+                formatCompactINR(ctcResult.annualCtc, currencyFormat),
+                currencyFormat.format(ctcResult.monthlyInHand),
+                currencyFormat.format(ctcResult.monthlyGross),
+                currencyFormat.format(ctcResult.monthlyPf),
+                currencyFormat.format(ctcResult.monthlyProfTax),
+                currencyFormat.format(ctcResult.monthlyIncomeTax),
+                formatCompactINR(ctcResult.annualInHand, currencyFormat)
+            )
         } else {
-            buildString {
-                append("Salary Net Pay — CalcHub\n")
-                append("Gross Salary: ${currencyFormat.format(customResults.first)}\n")
-                append("Total Deductions: ${currencyFormat.format(customResults.second)}\n")
-                append("Net Monthly Salary: ${currencyFormat.format(customResults.third)}")
-            }
+            resources.getString(
+                R.string.salary_share_custom,
+                currencyFormat.format(customResults.first),
+                currencyFormat.format(customResults.second),
+                currencyFormat.format(customResults.third)
+            )
         }
     }
 
     CalculatorScrollScaffold(
-        title = "Salary Calculator",
+        title = stringResource(R.string.salary_title),
         onBackClick = onBackClick,
         calculatorId = "salary",
         shareSummary = shareSummary
     ) {
         val tokens = LocalCalcHubTokens.current
+        val ctcLabel = stringResource(SalaryModeOption.CTC.labelRes)
+        val customLabel = stringResource(SalaryModeOption.CUSTOM.labelRes)
         SegmentedPillGroup(
             options = SalaryModeOption.entries,
             selectedOption = mode,
             onOptionSelected = { mode = it },
-            labelProvider = { it.label },
+            labelProvider = { if (it == SalaryModeOption.CTC) ctcLabel else customLabel },
             modifier = Modifier.fillMaxWidth()
         )
 
         if (mode == SalaryModeOption.CTC) {
-            NeonCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
-                ResultRow("Monthly In-Hand", currencyFormat.format(ctcResult.monthlyInHand), isTotal = true)
+            CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
+                ResultRow(stringResource(R.string.salary_monthly_in_hand), currencyFormat.format(ctcResult.monthlyInHand), isTotal = true)
                 HorizontalDivider(color = tokens.cardBorder, modifier = Modifier.padding(vertical = 6.dp))
-                ResultRow("Monthly Gross (Fixed)", currencyFormat.format(ctcResult.monthlyGross))
-                ResultRow("Employee PF / mo", currencyFormat.format(ctcResult.monthlyPf))
-                ResultRow("Prof. Tax / mo", currencyFormat.format(ctcResult.monthlyProfTax))
-                ResultRow("Income Tax / mo (FY26 New)", currencyFormat.format(ctcResult.monthlyIncomeTax))
-                ResultRow("Annual Take-Home", formatCompactINR(ctcResult.annualInHand, currencyFormat))
+                ResultRow(stringResource(R.string.salary_monthly_gross), currencyFormat.format(ctcResult.monthlyGross))
+                ResultRow(stringResource(R.string.salary_employee_pf), currencyFormat.format(ctcResult.monthlyPf))
+                ResultRow(stringResource(R.string.salary_prof_tax), currencyFormat.format(ctcResult.monthlyProfTax))
+                ResultRow(stringResource(R.string.salary_income_tax_mo), currencyFormat.format(ctcResult.monthlyIncomeTax))
+                ResultRow(stringResource(R.string.salary_annual_take_home), formatCompactINR(ctcResult.annualInHand, currencyFormat))
             }
 
             StarterPresetChips(
                 presets = listOf(
-                    StarterPreset("First Job ₹6L") {
+                    StarterPreset(stringResource(R.string.salary_preset_6l)) {
                         annualCtc = 600_000.0
                         variableBonusPct = 0.0
                     },
-                    StarterPreset("₹10L CTC") {
+                    StarterPreset(stringResource(R.string.salary_preset_10l)) {
                         annualCtc = 1_000_000.0
                         variableBonusPct = 10.0
                     },
-                    StarterPreset("₹15L CTC") {
+                    StarterPreset(stringResource(R.string.salary_preset_15l)) {
                         annualCtc = 1_500_000.0
                         variableBonusPct = 10.0
                     },
-                    StarterPreset("₹24L CTC") {
+                    StarterPreset(stringResource(R.string.salary_preset_24l)) {
                         annualCtc = 2_400_000.0
                         variableBonusPct = 15.0
                     }
                 )
             )
 
-            NeonCard {
+            CalcHubCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CalculatorInput("Annual CTC", annualCtc, { annualCtc = it }, 300_000.0..10_000_000.0, "₹")
-                    CalculatorInput("Variable Bonus %", variableBonusPct, { variableBonusPct = it }, 0.0..30.0, "%")
-                    CalculatorInput("Basic % of Fixed", basicPctOfFixed, { basicPctOfFixed = it }, 30.0..60.0, "%")
-                    CalculatorInput("Monthly PF Cap", pfMonthlyCap, { pfMonthlyCap = it }, 0.0..15_000.0, "₹")
+                    CalculatorInput(stringResource(R.string.salary_annual_ctc), annualCtc, { annualCtc = it }, 300_000.0..10_000_000.0, "₹")
+                    CalculatorInput(stringResource(R.string.salary_variable_bonus), variableBonusPct, { variableBonusPct = it }, 0.0..30.0, "%")
+                    CalculatorInput(stringResource(R.string.salary_basic_pct), basicPctOfFixed, { basicPctOfFixed = it }, 30.0..60.0, "%")
+                    CalculatorInput(stringResource(R.string.salary_pf_cap), pfMonthlyCap, { pfMonthlyCap = it }, 0.0..15_000.0, "₹")
                     FinanceTermTooltip(
-                        term = "CTC vs. In-Hand",
-                        explanation = "CTC includes employer PF and variable bonus; your monthly in-hand deducts employee PF, professional tax, and FY26 New Regime income tax."
+                        term = stringResource(R.string.salary_tooltip_term),
+                        explanation = stringResource(R.string.salary_tooltip_body)
                     )
                 }
             }
 
             StandardDonutCard(
                 data = listOf(
-                    DonutChartData(ctcResult.monthlyInHand, tokens.gainInk, "In-Hand"),
-                    DonutChartData(ctcResult.monthlyPf + ctcResult.monthlyProfTax, tokens.chartStart, "PF & PT"),
-                    DonutChartData(ctcResult.monthlyIncomeTax, tokens.lossInk, "Tax")
+                    DonutChartData(ctcResult.monthlyInHand, tokens.gainInk, stringResource(R.string.salary_donut_in_hand)),
+                    DonutChartData(ctcResult.monthlyPf + ctcResult.monthlyProfTax, tokens.chartStart, stringResource(R.string.salary_donut_pf_pt)),
+                    DonutChartData(ctcResult.monthlyIncomeTax, tokens.lossInk, stringResource(R.string.label_tax))
                 ),
-                centerLabelText = "Monthly Split"
+                centerLabelText = stringResource(R.string.salary_donut_center)
             )
         } else {
-            NeonCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
-                ResultRow("Gross Salary", currencyFormat.format(customResults.first))
-                ResultRow("Total Deductions", currencyFormat.format(customResults.second))
-                ResultRow("Net Salary", currencyFormat.format(customResults.third), isTotal = true)
+            CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
+                ResultRow(stringResource(R.string.salary_gross_salary), currencyFormat.format(customResults.first))
+                ResultRow(stringResource(R.string.salary_total_deductions), currencyFormat.format(customResults.second))
+                ResultRow(stringResource(R.string.salary_net_salary), currencyFormat.format(customResults.third), isTotal = true)
             }
 
-            NeonCard {
+            CalcHubCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CalculatorInput("Basic Salary", basicSalary, { basicSalary = it }, 10_000.0..500_000.0, "₹")
-                    CalculatorInput("HRA", hra, { hra = it }, 0.0..200_000.0, "₹")
-                    CalculatorInput("Other Allowances", otherAllowances, { otherAllowances = it }, 0.0..100_000.0, "₹")
-                    CalculatorInput("PF Deduction", pf, { pf = it }, 0.0..50_000.0, "₹")
+                    CalculatorInput(stringResource(R.string.salary_basic_salary), basicSalary, { basicSalary = it }, 10_000.0..500_000.0, "₹")
+                    CalculatorInput(stringResource(R.string.salary_hra), hra, { hra = it }, 0.0..200_000.0, "₹")
+                    CalculatorInput(stringResource(R.string.salary_other_allowances), otherAllowances, { otherAllowances = it }, 0.0..100_000.0, "₹")
+                    CalculatorInput(stringResource(R.string.salary_pf_deduction), pf, { pf = it }, 0.0..50_000.0, "₹")
                 }
             }
 
             InvestedReturnsDonutCard(
                 invested = customResults.third,
                 returns = customResults.second,
-                investedLabel = "Take Home",
-                returnsLabel = "Deductions",
-                centerLabelText = "Pay Split",
+                investedLabel = stringResource(R.string.salary_donut_take_home),
+                returnsLabel = stringResource(R.string.salary_donut_deductions),
+                centerLabelText = stringResource(R.string.salary_donut_pay_split),
                 useGainLossColors = true
             )
         }

@@ -1,5 +1,6 @@
 package com.hsb.calchub.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -29,7 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
@@ -47,7 +47,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +57,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -65,16 +65,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.ui.theme.CalcHubSkin
 import com.hsb.calchub.ui.theme.LocalCalcHubTokens
-import com.hsb.calchub.ui.theme.NeonGreen
+
+private data class NavTabSpec(
+    @StringRes val titleRes: Int,
+    val icon: ImageVector
+)
+
+private val NAV_TAB_SPECS = listOf(
+    NavTabSpec(R.string.nav_home, Icons.Rounded.Home),
+    NavTabSpec(R.string.nav_saved, Icons.Rounded.Favorite),
+    NavTabSpec(R.string.nav_tools, Icons.Rounded.Construction)
+)
 
 /**
- * Multi-theme surface card preserving the [NeonCard] signature used across all 34 calculators.
+ * Multi-theme surface card used across CalcHub screens.
  * Adapts automatically across Aurora, Ledger Paper, and Matrix skins without blur or glassmorphism.
  */
 @Composable
-fun NeonCard(
+fun CalcHubCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     borderColor: Color = Color.Unspecified,
@@ -132,72 +143,18 @@ fun NeonCard(
 }
 
 /**
- * Themed numeric or text input field replacing the legacy neon-bordered field.
- */
-@Composable
-fun NeonInput(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    placeholder: String = "",
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    modifier: Modifier = Modifier
-) {
-    val tokens = LocalCalcHubTokens.current
-    val shape = RoundedCornerShape(if (tokens.skin == CalcHubSkin.MATRIX) 10.dp else 16.dp)
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = tokens.inkSecondary,
-            modifier = Modifier.padding(bottom = 6.dp)
-        )
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = {
-                if (placeholder.isNotEmpty()) {
-                    Text(
-                        text = placeholder,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = tokens.inkMuted
-                    )
-                }
-            },
-            keyboardOptions = keyboardOptions,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                fontFeatureSettings = "tnum",
-                color = tokens.inkPrimary
-            ),
-            shape = shape,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = tokens.surfaceLow,
-                unfocusedContainerColor = tokens.surfaceLow,
-                focusedBorderColor = tokens.accentPrimary,
-                unfocusedBorderColor = tokens.cardBorder,
-                cursorColor = tokens.accentPrimary,
-                focusedTextColor = tokens.inkPrimary,
-                unfocusedTextColor = tokens.inkPrimary
-            )
-        )
-    }
-}
-
-/**
  * Clean tonal search bar with leading magnifier, 48dp accessible clear action, and instant filtering.
  */
 @Composable
-fun NeonSearch(
+fun CalcHubSearch(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Search 40+ calculators (SIP, Tax, EMI...)"
+    placeholder: String? = null
 ) {
     val tokens = LocalCalcHubTokens.current
     val shape = RoundedCornerShape(if (tokens.skin == CalcHubSkin.MATRIX) 10.dp else tokens.pillCornerRadius)
+    val resolvedPlaceholder = placeholder ?: stringResource(R.string.search_placeholder_default)
 
     OutlinedTextField(
         value = query,
@@ -205,7 +162,7 @@ fun NeonSearch(
         modifier = modifier.fillMaxWidth(),
         placeholder = {
             Text(
-                text = placeholder,
+                text = resolvedPlaceholder,
                 style = MaterialTheme.typography.bodyMedium,
                 color = tokens.inkMuted,
                 maxLines = 1,
@@ -215,7 +172,7 @@ fun NeonSearch(
         leadingIcon = {
             Icon(
                 imageVector = Icons.Rounded.Search,
-                contentDescription = "Search",
+                contentDescription = stringResource(R.string.search_icon_cd),
                 tint = tokens.accentPrimary
             )
         },
@@ -224,7 +181,7 @@ fun NeonSearch(
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Clear search",
+                        contentDescription = stringResource(R.string.search_clear_cd),
                         tint = tokens.inkSecondary
                     )
                 }
@@ -248,17 +205,17 @@ fun NeonSearch(
 }
 
 /**
- * Recommended bottom padding for scrollable lists so the final card clears the floating [NeonNavBar].
+ * Recommended bottom padding for scrollable lists so the final card clears the floating [CalcHubNavBar].
  */
 @Composable
 fun floatingNavBottomPadding(): Dp =
     WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 92.dp
 
 /**
- * Floating overlay bottom navigation pill toolbar shared by [MainScreen] and legacy [NeonNavBar] callers.
+ * Floating overlay bottom navigation pill toolbar shared by [MainScreen] and [CalcHubNavBar] callers.
  */
 @Composable
-fun NeonNavBar(
+fun CalcHubNavBar(
     selectedItem: Int,
     onItemSelected: (Int) -> Unit,
     modifier: Modifier = Modifier
@@ -267,14 +224,6 @@ fun NeonNavBar(
     val haptic = LocalHapticFeedback.current
     val outerCorner = if (tokens.skin == CalcHubSkin.MATRIX) 12.dp else 28.dp
     val itemCorner = if (tokens.skin == CalcHubSkin.MATRIX) 8.dp else 22.dp
-
-    val items: List<Pair<String, ImageVector>> = remember {
-        listOf(
-            "Home" to Icons.Rounded.Home,
-            "Saved" to Icons.Rounded.Favorite,
-            "Tools" to Icons.Rounded.Construction
-        )
-    }
 
     Box(
         modifier = modifier
@@ -300,7 +249,8 @@ fun NeonNavBar(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                items.forEachIndexed { index, (title, icon) ->
+                NAV_TAB_SPECS.forEachIndexed { index, spec ->
+                    val title = stringResource(spec.titleRes)
                     val isSelected = selectedItem == index
                     val bg by animateColorAsState(
                         targetValue = if (isSelected) tokens.accentContainer else Color.Transparent,
@@ -332,7 +282,7 @@ fun NeonNavBar(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = icon,
+                                imageVector = spec.icon,
                                 contentDescription = null,
                                 tint = fg,
                                 modifier = Modifier.size(20.dp)
@@ -360,7 +310,7 @@ fun NeonNavBar(
  * optional trailing actions, and expressive favorite toggle.
  */
 @Composable
-fun NeonHeader(
+fun CalcHubHeader(
     title: String,
     subtitle: String,
     isFavorite: Boolean,
@@ -399,7 +349,7 @@ fun NeonHeader(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.action_back),
                         tint = tokens.inkPrimary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -462,7 +412,11 @@ fun NeonHeader(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = if (isFavorite) "Remove from Saved" else "Add to Saved",
+                        contentDescription = if (isFavorite) {
+                            stringResource(R.string.header_remove_saved_cd)
+                        } else {
+                            stringResource(R.string.header_add_saved_cd)
+                        },
                         tint = if (isFavorite) tokens.accentPrimary else tokens.inkSecondary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -471,6 +425,3 @@ fun NeonHeader(
         }
     }
 }
-
-@Suppress("unused")
-internal val UnusedNeonGreenReference: Color = NeonGreen

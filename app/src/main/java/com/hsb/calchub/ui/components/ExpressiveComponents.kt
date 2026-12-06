@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -101,6 +102,7 @@ import androidx.graphics.shapes.pillStar
 import androidx.graphics.shapes.rectangle
 import androidx.graphics.shapes.star
 import androidx.graphics.shapes.toPath
+import com.hsb.calchub.R
 import com.hsb.calchub.data.repository.ThemePreferences
 import com.hsb.calchub.domain.model.CalculatorCategory
 import com.hsb.calchub.ui.theme.CalcHubDesignTokens
@@ -291,20 +293,26 @@ fun MorphingPolygonBadge(
         else -> accentPalette.badgeGradStart
     }
     val countLabel = count?.let { if (it > 40) "40+" else it.toString() }
+    val orbClickLabel = stringResource(R.string.component_orb_click_label, label)
+    val orbCountCd = if (countLabel != null) {
+        stringResource(R.string.component_orb_count_cd, label, countLabel)
+    } else {
+        label
+    }
 
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .clickable(
                 role = Role.Tab,
-                onClickLabel = "$label category"
+                onClickLabel = orbClickLabel
             ) {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
             .semantics {
                 this.selected = selected
-                this.contentDescription = if (countLabel != null) "$label, $countLabel calculators" else label
+                this.contentDescription = orbCountCd
             }
             .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -656,12 +664,12 @@ fun AppearanceThemeSheet(
                     )
                     Column {
                         Text(
-                            text = "Appearance & Theme",
+                            text = stringResource(R.string.theme_sheet_title),
                             style = MaterialTheme.typography.titleLarge,
                             color = tokens.inkPrimary
                         )
                         Text(
-                            text = "Choose your preferred style and color mode",
+                            text = stringResource(R.string.theme_sheet_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = tokens.inkSecondary
                         )
@@ -670,14 +678,14 @@ fun AppearanceThemeSheet(
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close theme sheet",
+                        contentDescription = stringResource(R.string.theme_close_cd),
                         tint = tokens.inkSecondary
                     )
                 }
             }
 
             Text(
-                text = "STYLE",
+                text = stringResource(R.string.theme_section_style),
                 style = MaterialTheme.typography.labelSmall,
                 color = tokens.inkSecondary
             )
@@ -718,20 +726,23 @@ fun AppearanceThemeSheet(
             }
 
             Text(
-                text = "COLOR MODE",
+                text = stringResource(R.string.theme_section_color_mode),
                 style = MaterialTheme.typography.labelSmall,
                 color = tokens.inkSecondary
             )
 
+            val systemLabel = stringResource(R.string.theme_mode_system)
+            val lightLabel = stringResource(R.string.theme_mode_light)
+            val darkLabel = stringResource(R.string.theme_mode_dark)
             SegmentedPillGroup(
                 options = ThemePolarity.entries,
                 selectedOption = preferences.polarity,
                 onOptionSelected = onSelectPolarity,
                 labelProvider = { polarity ->
                     when (polarity) {
-                        ThemePolarity.SYSTEM -> "System"
-                        ThemePolarity.LIGHT -> "Light"
-                        ThemePolarity.DARK -> "Dark"
+                        ThemePolarity.SYSTEM -> systemLabel
+                        ThemePolarity.LIGHT -> lightLabel
+                        ThemePolarity.DARK -> darkLabel
                     }
                 },
                 accentColor = tokens.accentPrimary,
@@ -767,12 +778,12 @@ fun AppearanceThemeSheet(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Private & Works Offline",
+                            text = stringResource(R.string.privacy_title),
                             style = MaterialTheme.typography.titleSmall,
                             color = tokens.inkPrimary
                         )
                         Text(
-                            text = "All calculations and saved plans stay on your phone",
+                            text = stringResource(R.string.theme_privacy_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = tokens.inkSecondary
                         )
@@ -801,12 +812,12 @@ fun AppearanceThemeSheet(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "About CalcHub",
+                            text = stringResource(R.string.about_title),
                             style = MaterialTheme.typography.titleSmall,
                             color = tokens.inkPrimary
                         )
                         Text(
-                            text = "Version, disclaimer & rate app",
+                            text = stringResource(R.string.theme_about_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = tokens.inkSecondary
                         )
@@ -826,7 +837,7 @@ private fun GradientModeSection(
     val tokens = LocalCalcHubTokens.current
     if (preferences.skin != CalcHubSkin.AURORA) {
         Text(
-            text = "Background gradients apply to Aurora style.",
+            text = stringResource(R.string.theme_gradient_aurora_note),
             style = MaterialTheme.typography.bodySmall,
             color = tokens.inkMuted
         )
@@ -849,13 +860,13 @@ private fun GradientModeSection(
                 modifier = Modifier.size(16.dp)
             )
             Text(
-                text = "BACKGROUND GRADIENT",
+                text = stringResource(R.string.theme_section_gradient),
                 style = MaterialTheme.typography.labelSmall,
                 color = tokens.inkSecondary
             )
         }
         Text(
-            text = "Matches each calculator",
+            text = stringResource(R.string.theme_gradient_matches),
             style = MaterialTheme.typography.labelSmall,
             color = tokens.accentPrimary
         )
@@ -992,7 +1003,7 @@ private fun SkinOptionCard(
             if (selected) {
                 Icon(
                     imageVector = Icons.Rounded.CheckCircle,
-                    contentDescription = "Selected skin",
+                    contentDescription = stringResource(R.string.theme_selected_skin_cd),
                     tint = tokens.accentPrimary,
                     modifier = Modifier.size(20.dp)
                 )
@@ -1024,30 +1035,30 @@ fun OfflinePrivacyDialog(
         },
         title = {
             Text(
-                text = "Private & Works Offline",
+                text = stringResource(R.string.privacy_title),
                 style = MaterialTheme.typography.titleLarge
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PrivacyBulletRow(
-                    title = "No Internet Required",
-                    detail = "Every calculator works 100% offline, anytime."
+                    title = stringResource(R.string.privacy_bullet1_title),
+                    detail = stringResource(R.string.privacy_bullet1_detail)
                 )
                 PrivacyBulletRow(
-                    title = "No Tracking or Ads",
-                    detail = "CalcHub never collects personal data, usage history, or analytics."
+                    title = stringResource(R.string.privacy_bullet2_title),
+                    detail = stringResource(R.string.privacy_bullet2_detail)
                 )
                 PrivacyBulletRow(
-                    title = "Saved on Your Phone",
-                    detail = "Your pinned calculators, theme, and saved plans stay privately on your device."
+                    title = stringResource(R.string.privacy_bullet3_title),
+                    detail = stringResource(R.string.privacy_bullet3_detail)
                 )
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
                 Text(
-                    text = "Got it",
+                    text = stringResource(R.string.action_got_it),
                     color = tokens.accentPrimary,
                     fontWeight = FontWeight.Bold
                 )
@@ -1130,7 +1141,7 @@ fun AboutCalcHubDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "About CalcHub",
+                    text = stringResource(R.string.about_title),
                     style = MaterialTheme.typography.titleLarge
                 )
                 Surface(
@@ -1138,7 +1149,7 @@ fun AboutCalcHubDialog(
                     color = tokens.surfaceContainer
                 ) {
                     Text(
-                        text = "v$versionName",
+                        text = stringResource(R.string.about_version_badge, versionName),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = tokens.inkPrimary,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1149,7 +1160,7 @@ fun AboutCalcHubDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "100% offline financial toolkit built for privacy with zero ads or tracking. Open-source under the MIT license.",
+                    text = stringResource(R.string.about_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = tokens.inkSecondary
                 )
@@ -1159,7 +1170,7 @@ fun AboutCalcHubDialog(
                     border = BorderStroke(1.dp, tokens.cardBorder)
                 ) {
                     Text(
-                        text = "Disclaimer: Estimates are for planning and educational purposes. Verify tax, bank, and scheme rules before investing.",
+                        text = stringResource(R.string.about_disclaimer),
                         style = MaterialTheme.typography.bodySmall,
                         color = tokens.inkMuted,
                         modifier = Modifier.padding(10.dp)
@@ -1195,12 +1206,12 @@ fun AboutCalcHubDialog(
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Rate App")
+                Text(stringResource(R.string.about_rate_app))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = tokens.inkSecondary, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.action_close), color = tokens.inkSecondary, fontWeight = FontWeight.SemiBold)
             }
         }
     )

@@ -1,8 +1,6 @@
 package com.hsb.calchub.ui.screens.sip
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SnackbarHost
@@ -17,7 +15,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.data.repository.RecentCalculation
 import com.hsb.calchub.data.repository.SavedScenario
 import com.hsb.calchub.di.LocalAppContainer
@@ -27,7 +28,7 @@ import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.InflationAdjustedSummaryCard
 import com.hsb.calchub.ui.components.InflationAdjustmentControl
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
-import com.hsb.calchub.ui.components.NeonCard
+import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.ResultCard
 import com.hsb.calchub.ui.components.StarterPreset
 import com.hsb.calchub.ui.components.StarterPresetChips
@@ -46,6 +47,7 @@ import kotlin.math.roundToInt
 @Composable
 fun SipCalculatorScreen(onBackClick: () -> Unit) {
     val userDataRepository = LocalAppContainer.current.userDataRepository
+    val resources = LocalResources.current
 
     var monthlyInvestment by rememberSaveable { mutableDoubleStateOf(10_000.0) }
     var expectedReturnRate by rememberSaveable { mutableDoubleStateOf(12.0) }
@@ -88,14 +90,19 @@ fun SipCalculatorScreen(onBackClick: () -> Unit) {
     val compactTotal = remember(totalValue) { formatCompactINR(totalValue, inrFormat) }
     val compactGain = remember(estimatedReturns) { formatCompactINR(estimatedReturns, inrFormat) }
 
-    LaunchedEffect(monthlyInvestment, expectedReturnRate, timePeriodYears, compactTotal) {
+    LaunchedEffect(monthlyInvestment, expectedReturnRate, timePeriodYears, compactTotal, resources) {
         userDataRepository.updateLastUsed(
             RecentCalculation(
                 route = "sip",
-                calculatorName = "SIP",
-                paramsSummary = "${inrFormat.format(monthlyInvestment)}/mo · ${timePeriodYears.roundToInt()} yrs · ${String.format(Locale.US, "%.1f", expectedReturnRate)}%",
+                calculatorName = resources.getString(R.string.sip_recent_name),
+                paramsSummary = resources.getString(
+                    R.string.sip_recent_params,
+                    inrFormat.format(monthlyInvestment),
+                    timePeriodYears.roundToInt(),
+                    String.format(Locale.US, "%.1f", expectedReturnRate)
+                ),
                 formattedValue = compactTotal,
-                secondarySummary = "+$compactGain est. wealth gain"
+                secondarySummary = resources.getString(R.string.sip_recent_secondary, compactGain)
             )
         )
     }
@@ -108,31 +115,45 @@ fun SipCalculatorScreen(onBackClick: () -> Unit) {
             SavedScenario(
                 id = "sip_${System.currentTimeMillis()}",
                 route = "sip",
-                title = "SIP ${inrFormat.format(monthlyInvestment)}/mo",
-                summary = "${timePeriodYears.roundToInt()} yrs @ ${String.format(Locale.US, "%.1f", expectedReturnRate)}%",
+                title = resources.getString(R.string.sip_vault_title, inrFormat.format(monthlyInvestment)),
+                summary = resources.getString(
+                    R.string.sip_vault_summary,
+                    timePeriodYears.roundToInt(),
+                    String.format(Locale.US, "%.1f", expectedReturnRate)
+                ),
                 resultFormatted = compactTotal
             )
         )
         scope.launch {
-            snackbarHostState.showSnackbar("Saved SIP scenario ($compactTotal) to Vault")
+            snackbarHostState.showSnackbar(resources.getString(R.string.sip_vault_snackbar, compactTotal))
         }
     }
 
-    val shareSummary = remember(monthlyInvestment, expectedReturnRate, timePeriodYears, totalValue, investedAmount, estimatedReturns, adjustForInflation, inflationRate, realTotalValue) {
-        buildString {
-            append("SIP Plan — CalcHub\n")
-            append("Monthly SIP: ${inrFormat.format(monthlyInvestment)} · ${timePeriodYears.roundToInt()} yrs @ ${String.format(Locale.US, "%.1f", expectedReturnRate)}%\n")
-            append("Total Invested: ${inrFormat.format(investedAmount)}\n")
-            append("Est. Returns: ${inrFormat.format(estimatedReturns)}\n")
-            append("Expected Maturity: ${inrFormat.format(totalValue)} ($compactTotal)")
-            if (adjustForInflation) {
-                append("\nToday's Value (${String.format(Locale.US, "%.1f", inflationRate)}% inf.): ${inrFormat.format(realTotalValue)}")
-            }
+    val shareSummary = remember(monthlyInvestment, expectedReturnRate, timePeriodYears, totalValue, investedAmount, estimatedReturns, adjustForInflation, inflationRate, realTotalValue, resources) {
+        val todayLine = if (adjustForInflation) {
+            resources.getString(
+                R.string.sip_share_today_line,
+                String.format(Locale.US, "%.1f", inflationRate),
+                inrFormat.format(realTotalValue)
+            )
+        } else {
+            ""
         }
+        resources.getString(
+            R.string.sip_share_body,
+            inrFormat.format(monthlyInvestment),
+            timePeriodYears.roundToInt(),
+            String.format(Locale.US, "%.1f", expectedReturnRate),
+            inrFormat.format(investedAmount),
+            inrFormat.format(estimatedReturns),
+            inrFormat.format(totalValue),
+            compactTotal,
+            todayLine
+        )
     }
 
     CalculatorScrollScaffold(
-        title = "SIP Calculator",
+        title = stringResource(R.string.sip_title),
         onBackClick = onBackClick,
         calculatorId = "sip",
         onSaveScenario = saveToVault,
@@ -144,25 +165,25 @@ fun SipCalculatorScreen(onBackClick: () -> Unit) {
             investedAmount = investedAmount,
             estimatedReturns = estimatedReturns,
             totalValue = totalValue,
-            primaryLabel = "Expected Maturity",
-            investedLabel = "Total Invested",
-            returnsLabel = "Est. Returns",
+            primaryLabel = stringResource(R.string.sip_primary_label),
+            investedLabel = stringResource(R.string.label_total_invested),
+            returnsLabel = stringResource(R.string.label_est_returns),
             onSaveScenario = saveToVault
         )
 
         StarterPresetChips(
             presets = listOf(
-                StarterPreset("₹5K Starter") {
+                StarterPreset(stringResource(R.string.sip_preset_5k)) {
                     monthlyInvestment = 5_000.0
                     expectedReturnRate = 12.0
                     timePeriodYears = 15.0
                 },
-                StarterPreset("₹15K Growth") {
+                StarterPreset(stringResource(R.string.sip_preset_15k)) {
                     monthlyInvestment = 15_000.0
                     expectedReturnRate = 12.0
                     timePeriodYears = 15.0
                 },
-                StarterPreset("₹25K Aggressive") {
+                StarterPreset(stringResource(R.string.sip_preset_25k)) {
                     monthlyInvestment = 25_000.0
                     expectedReturnRate = 14.0
                     timePeriodYears = 20.0
@@ -198,7 +219,7 @@ fun SipCalculatorScreen(onBackClick: () -> Unit) {
         )
 
         WealthGrowthSplineChart(
-            title = "Wealth Projection (Scrub to Inspect)",
+            title = stringResource(R.string.sip_chart_title),
             points = yearlyPoints
         )
 
@@ -216,7 +237,7 @@ internal fun SipGainsDonut(invested: Double, returns: Double) {
     InvestedReturnsDonutCard(
         invested = invested,
         returns = returns,
-        centerLabelText = "Gains Share"
+        centerLabelText = stringResource(R.string.sip_donut_center)
     )
 }
 
@@ -228,15 +249,17 @@ internal fun SipCoreInputsSection(
     onExpectedReturnRateChange: (Double) -> Unit,
     timePeriodYears: Double,
     onTimePeriodYearsChange: (Double) -> Unit,
-    monthlyLabel: String = "Monthly Investment",
-    returnLabel: String = "Expected Return Rate (p.a)",
+    monthlyLabel: String? = null,
+    returnLabel: String? = null,
     afterMonthlyContent: (@Composable () -> Unit)? = null,
     footerContent: (@Composable () -> Unit)? = null
 ) {
     val tokens = LocalCalcHubTokens.current
-    NeonCard {
+    val resolvedMonthlyLabel = monthlyLabel ?: stringResource(R.string.label_monthly_investment)
+    val resolvedReturnLabel = returnLabel ?: stringResource(R.string.label_expected_return_rate_pa)
+    CalcHubCard {
         CalculatorInput(
-            label = monthlyLabel,
+            label = resolvedMonthlyLabel,
             value = monthlyInvestment,
             onValueChange = onMonthlyInvestmentChange,
             range = 500.0..100_000.0,
@@ -248,7 +271,7 @@ internal fun SipCoreInputsSection(
         }
         Spacer(modifier = Modifier.height(10.dp))
         CalculatorInput(
-            label = returnLabel,
+            label = resolvedReturnLabel,
             value = expectedReturnRate,
             onValueChange = onExpectedReturnRateChange,
             range = 1.0..30.0,
@@ -256,7 +279,7 @@ internal fun SipCoreInputsSection(
         )
         Spacer(modifier = Modifier.height(10.dp))
         CalculatorInput(
-            label = "Time Period",
+            label = stringResource(R.string.label_time_period),
             value = timePeriodYears,
             onValueChange = onTimePeriodYearsChange,
             range = 1.0..40.0,

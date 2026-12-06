@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.ResultRow
@@ -28,19 +30,19 @@ fun GstCalculatorScreen(onBackClick: () -> Unit) {
     val currencyFormat = rememberInrFormat(maxFractionDigits = 2)
 
     StandardResultsCalculatorLayout(
-        title = "GST Calculator",
+        title = stringResource(R.string.gst_title),
         calculatorId = "gst",
         onBackClick = onBackClick,
         resultsContent = {
-            ResultRow("Base Amount", currencyFormat.format(results.first))
-            ResultRow("GST Amount", currencyFormat.format(results.second))
-            ResultRow("Total Amount", currencyFormat.format(results.third), isTotal = true)
+            ResultRow(stringResource(R.string.gst_base_amount), currencyFormat.format(results.first))
+            ResultRow(stringResource(R.string.gst_amount), currencyFormat.format(results.second))
+            ResultRow(stringResource(R.string.gst_total_amount), currencyFormat.format(results.third), isTotal = true)
         },
         inputsContent = {
-            CalculatorInput("Amount", amount, { amount = it }, 100.0..10000000.0, "₹")
-            CalculatorInput("GST Rate", gstRate, { gstRate = it }, 0.0..28.0, "%")
+            CalculatorInput(stringResource(R.string.gst_input_amount), amount, { amount = it }, 100.0..10000000.0, "₹")
+            CalculatorInput(stringResource(R.string.gst_rate), gstRate, { gstRate = it }, 0.0..28.0, "%")
             ThemedCheckboxRow(
-                label = "GST Inclusive",
+                label = stringResource(R.string.gst_inclusive),
                 checked = isInclusive,
                 onCheckedChange = { isInclusive = it }
             )

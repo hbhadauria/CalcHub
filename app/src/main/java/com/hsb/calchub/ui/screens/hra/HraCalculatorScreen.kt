@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.ResultRow
@@ -30,20 +32,20 @@ fun HraCalculatorScreen(onBackClick: () -> Unit) {
     val currencyFormat = rememberInrFormat(maxFractionDigits = 2)
 
     StandardResultsCalculatorLayout(
-        title = "HRA Calculator",
+        title = stringResource(R.string.hra_title),
         calculatorId = "hra",
         onBackClick = onBackClick,
         resultsContent = {
-            ResultRow("HRA Received", currencyFormat.format(results.first))
-            ResultRow("Exempted HRA", currencyFormat.format(results.second), isTotal = true)
-            ResultRow("Taxable HRA", currencyFormat.format(results.third))
+            ResultRow(stringResource(R.string.hra_received), currencyFormat.format(results.first))
+            ResultRow(stringResource(R.string.hra_exempted), currencyFormat.format(results.second), isTotal = true)
+            ResultRow(stringResource(R.string.hra_taxable), currencyFormat.format(results.third))
         },
         inputsContent = {
-            CalculatorInput("Basic Salary (Annual)", basicSalary, { basicSalary = it }, 100000.0..5000000.0, "₹")
-            CalculatorInput("HRA Received (Annual)", hraReceived, { hraReceived = it }, 0.0..2000000.0, "₹")
-            CalculatorInput("Rent Paid (Annual)", rentPaid, { rentPaid = it }, 0.0..2000000.0, "₹")
+            CalculatorInput(stringResource(R.string.hra_basic_annual), basicSalary, { basicSalary = it }, 100000.0..5000000.0, "₹")
+            CalculatorInput(stringResource(R.string.hra_received_annual), hraReceived, { hraReceived = it }, 0.0..2000000.0, "₹")
+            CalculatorInput(stringResource(R.string.hra_rent_annual), rentPaid, { rentPaid = it }, 0.0..2000000.0, "₹")
             ThemedCheckboxRow(
-                label = "Living in Metro City (50% rule)",
+                label = stringResource(R.string.hra_metro_city),
                 checked = isMetroCity,
                 onCheckedChange = { isMetroCity = it }
             )

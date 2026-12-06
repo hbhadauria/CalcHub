@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.ResultRow
@@ -28,19 +30,19 @@ fun BrokerageCalculatorScreen(onBackClick: () -> Unit) {
     val currencyFormat = rememberInrFormat(maxFractionDigits = 2)
 
     StandardResultsCalculatorLayout(
-        title = "Brokerage Calculator",
+        title = stringResource(R.string.brokerage_title),
         calculatorId = "brokerage",
         onBackClick = onBackClick,
         resultsContent = {
-            ResultRow("Trade Value", currencyFormat.format(results.first))
-            ResultRow("Total Charges", currencyFormat.format(results.second))
-            ResultRow("Net Amount", currencyFormat.format(results.third), isTotal = true)
+            ResultRow(stringResource(R.string.brokerage_trade_value), currencyFormat.format(results.first))
+            ResultRow(stringResource(R.string.brokerage_total_charges), currencyFormat.format(results.second))
+            ResultRow(stringResource(R.string.label_net_amount), currencyFormat.format(results.third), isTotal = true)
         },
         inputsContent = {
-            CalculatorInput("Trade Value", tradeValue, { tradeValue = it }, 1000.0..10000000.0, "₹")
-            CalculatorInput("Brokerage Rate", brokerageRate, { brokerageRate = it }, 0.01..1.0, "%")
+            CalculatorInput(stringResource(R.string.brokerage_trade_value), tradeValue, { tradeValue = it }, 1000.0..10000000.0, "₹")
+            CalculatorInput(stringResource(R.string.brokerage_rate), brokerageRate, { brokerageRate = it }, 0.01..1.0, "%")
             ThemedCheckboxRow(
-                label = "Intraday Trade",
+                label = stringResource(R.string.brokerage_intraday),
                 checked = isIntraday,
                 onCheckedChange = { isIntraday = it }
             )

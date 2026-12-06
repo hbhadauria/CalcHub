@@ -200,17 +200,3 @@ val AuroraLossBgDark = Color(0xFF3D1420)
 
 val LedgerHighlightLight = Color(0x5CFACC15)
 val LedgerHighlightDark = Color(0x3360A5FA)
-
-// Legacy aliases retained so untouched calculator screens continue compiling cleanly
-val NeonGreen = Color(0xFF047857)
-val NeonPink = Color(0xFF7C3AED)
-val NeonCyan = Color(0xFF0284C7)
-val NeonBackground = Color(0xFFF8FAFE)
-val NeonSurface = Color(0xFFFFFFFF)
-val NeonText = Color(0xFF0B1020)
-val NeonTextSecondary = Color(0xFF434B61)
-val NeonBorder = Color(0x140F172A)
-val NeonInactiveTrack = Color(0xFFDCE3F0)
-val NeoWhite = Color(0xFFFFFFFF)
-val NeoBlack = Color(0xFF0B1020)
-val NeoGray = Color(0xFFEAEFF8)

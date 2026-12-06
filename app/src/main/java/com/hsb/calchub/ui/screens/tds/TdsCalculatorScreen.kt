@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
@@ -26,24 +28,24 @@ fun TdsCalculatorScreen(onBackClick: () -> Unit) {
     val currencyFormat = rememberInrFormat(maxFractionDigits = 2)
 
     StandardResultsCalculatorLayout(
-        title = "TDS Calculator",
+        title = stringResource(R.string.tds_title),
         calculatorId = "tds",
         onBackClick = onBackClick,
         resultsContent = {
-            ResultRow("Gross Amount", currencyFormat.format(results.first))
-            ResultRow("TDS Deducted", currencyFormat.format(results.second))
-            ResultRow("Net Amount", currencyFormat.format(results.third), isTotal = true)
+            ResultRow(stringResource(R.string.tds_gross_amount), currencyFormat.format(results.first))
+            ResultRow(stringResource(R.string.tds_deducted), currencyFormat.format(results.second))
+            ResultRow(stringResource(R.string.label_net_amount), currencyFormat.format(results.third), isTotal = true)
         },
         inputsContent = {
-            CalculatorInput("Gross Amount", amount, { amount = it }, 1000.0..10000000.0, "₹")
-            CalculatorInput("TDS Rate", tdsRate, { tdsRate = it }, 1.0..30.0, "%")
+            CalculatorInput(stringResource(R.string.tds_gross_amount), amount, { amount = it }, 1000.0..10000000.0, "₹")
+            CalculatorInput(stringResource(R.string.tds_rate), tdsRate, { tdsRate = it }, 1.0..30.0, "%")
         },
         footerContent = {
             InvestedReturnsDonutCard(
                 invested = results.third,
                 returns = results.second,
-                investedLabel = "Net Amount",
-                returnsLabel = "TDS",
+                investedLabel = stringResource(R.string.label_net_amount),
+                returnsLabel = stringResource(R.string.tds_label),
                 useGainLossColors = true
             )
         }

@@ -12,12 +12,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
-import com.hsb.calchub.ui.components.NeonCard
+import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.formatCompactINR
 import com.hsb.calchub.ui.components.rememberInrFormat
@@ -46,38 +48,44 @@ fun LoanPrepaymentCalculatorScreen(onBackClick: () -> Unit) {
     val currencyFormat = rememberInrFormat()
 
     CalculatorScrollScaffold(
-        title = "Loan Prepayment",
+        title = stringResource(R.string.prepay_title),
         onBackClick = onBackClick,
         calculatorId = "loan_prepayment"
     ) {
         val tokens = LocalCalcHubTokens.current
-        NeonCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
-            ResultRow("Total Interest Saved", formatCompactINR(result.interestSaved, currencyFormat), isTotal = true)
+        CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
+            ResultRow(stringResource(R.string.prepay_interest_saved), formatCompactINR(result.interestSaved, currencyFormat), isTotal = true)
             HorizontalDivider(color = tokens.cardBorder, modifier = Modifier.padding(vertical = 6.dp))
             val yrsSaved = result.monthsSaved / 12
             val mosSaved = result.monthsSaved % 12
-            ResultRow("Tenure Reduced By", "${yrsSaved}y ${mosSaved}m (${result.monthsSaved} EMIs)")
-            ResultRow("Monthly Base EMI", "${currencyFormat.format(result.baseEmi)}/mo")
-            ResultRow("New Total Interest", formatCompactINR(result.newTotalInterest, currencyFormat))
+            ResultRow(
+                stringResource(R.string.prepay_tenure_reduced),
+                stringResource(R.string.prepay_tenure_reduced_val, yrsSaved, mosSaved, result.monthsSaved)
+            )
+            ResultRow(
+                stringResource(R.string.prepay_base_emi),
+                stringResource(R.string.format_per_month, currencyFormat.format(result.baseEmi))
+            )
+            ResultRow(stringResource(R.string.prepay_new_interest), formatCompactINR(result.newTotalInterest, currencyFormat))
         }
 
-        NeonCard {
+        CalcHubCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                CalculatorInput("Loan Amount", loanAmount, { loanAmount = it }, 100_000.0..50_000_000.0, "₹")
-                CalculatorInput("Interest Rate (p.a)", interestRate, { interestRate = it }, 5.0..20.0, "%")
-                CalculatorInput("Tenure", tenureYears, { tenureYears = it }, 1.0..30.0, "Yr")
+                CalculatorInput(stringResource(R.string.label_loan_amount), loanAmount, { loanAmount = it }, 100_000.0..50_000_000.0, "₹")
+                CalculatorInput(stringResource(R.string.label_interest_rate_pa), interestRate, { interestRate = it }, 5.0..20.0, "%")
+                CalculatorInput(stringResource(R.string.label_tenure), tenureYears, { tenureYears = it }, 1.0..30.0, "Yr")
                 HorizontalDivider(color = tokens.cardBorder)
-                CalculatorInput("Extra Monthly Payment", extraMonthly, { extraMonthly = it }, 0.0..200_000.0, "₹")
-                CalculatorInput("One-Time Lump Sum (Yr 1)", lumpSum, { lumpSum = it }, 0.0..5_000_000.0, "₹")
+                CalculatorInput(stringResource(R.string.prepay_extra_monthly), extraMonthly, { extraMonthly = it }, 0.0..200_000.0, "₹")
+                CalculatorInput(stringResource(R.string.prepay_lump_sum), lumpSum, { lumpSum = it }, 0.0..5_000_000.0, "₹")
             }
         }
 
         InvestedReturnsDonutCard(
             invested = result.interestSaved,
             returns = result.newTotalInterest,
-            investedLabel = "Interest Saved",
-            returnsLabel = "Interest Paid",
-            centerLabelText = "Interest Impact",
+            investedLabel = stringResource(R.string.prepay_donut_saved),
+            returnsLabel = stringResource(R.string.prepay_donut_paid),
+            centerLabelText = stringResource(R.string.prepay_donut_center),
             useGainLossColors = true
         )
     }

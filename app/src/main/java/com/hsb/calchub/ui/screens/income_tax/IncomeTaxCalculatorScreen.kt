@@ -1,5 +1,6 @@
 package com.hsb.calchub.ui.screens.income_tax
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,8 +27,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.data.repository.RecentCalculation
 import com.hsb.calchub.data.repository.SavedScenario
 import com.hsb.calchub.di.LocalAppContainer
@@ -35,7 +39,7 @@ import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
-import com.hsb.calchub.ui.components.NeonCard
+import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.OdometerText
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.SegmentedPillGroup
@@ -46,9 +50,9 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
 
-private enum class TaxRegimeTab(val label: String) {
-    NEW_FY26("New Regime FY26"),
-    OLD_REGIME("Old Regime")
+private enum class TaxRegimeTab(@StringRes val labelRes: Int) {
+    NEW_FY26(R.string.tax_mode_new),
+    OLD_REGIME(R.string.tax_mode_old)
 }
 
 /**
@@ -58,6 +62,7 @@ private enum class TaxRegimeTab(val label: String) {
 @Composable
 fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
     val userDataRepository = LocalAppContainer.current.userDataRepository
+    val resources = LocalResources.current
 
     var selectedRegime by rememberSaveable { mutableStateOf(TaxRegimeTab.NEW_FY26) }
     var annualIncome by rememberSaveable { mutableDoubleStateOf(1_800_000.0) }
@@ -82,14 +87,19 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
     val compactTax = remember(shownTax) { formatCompactINR(shownTax, inrFormat) }
     val compactDelta = remember(savingsDelta) { formatCompactINR(savingsDelta, inrFormat) }
 
-    LaunchedEffect(annualIncome, deductions, selectedRegime, compactTax) {
+    LaunchedEffect(annualIncome, deductions, selectedRegime, compactTax, resources) {
+        val regimeLabel = resources.getString(selectedRegime.labelRes)
         userDataRepository.updateLastUsed(
             RecentCalculation(
                 route = "income_tax",
-                calculatorName = "Income Tax FY26",
-                paramsSummary = "$compactIncome CTC · ${selectedRegime.label}",
+                calculatorName = resources.getString(R.string.tax_title),
+                paramsSummary = resources.getString(R.string.tax_recent_params, compactIncome, regimeLabel),
                 formattedValue = compactTax,
-                secondarySummary = if (newRegimeWins) "New Regime saves $compactDelta" else "Old Regime saves $compactDelta"
+                secondarySummary = if (newRegimeWins) {
+                    resources.getString(R.string.tax_new_saves, compactDelta)
+                } else {
+                    resources.getString(R.string.tax_old_saves, compactDelta)
+                }
             )
         )
     }
@@ -98,22 +108,27 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     val saveToVault: () -> Unit = {
+        val regimeLabel = resources.getString(selectedRegime.labelRes)
         userDataRepository.saveScenario(
             SavedScenario(
                 id = "tax_${System.currentTimeMillis()}",
                 route = "income_tax",
-                title = "Tax on $compactIncome",
-                summary = "${selectedRegime.label} · 80C/D ${formatCompactINR(deductions, inrFormat)}",
+                title = resources.getString(R.string.tax_vault_title, compactIncome),
+                summary = resources.getString(
+                    R.string.tax_vault_summary,
+                    regimeLabel,
+                    formatCompactINR(deductions, inrFormat)
+                ),
                 resultFormatted = compactTax
             )
         )
         scope.launch {
-            snackbarHostState.showSnackbar("Saved Tax scenario ($compactTax) to Vault")
+            snackbarHostState.showSnackbar(resources.getString(R.string.tax_vault_snackbar, compactTax))
         }
     }
 
     CalculatorScrollScaffold(
-        title = "Income Tax FY26",
+        title = stringResource(R.string.tax_title),
         onBackClick = onBackClick,
         calculatorId = "income_tax",
         onSaveScenario = saveToVault,
@@ -121,17 +136,21 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
         bottomSpacerHeight = 24.dp
     ) {
         val tokens = LocalCalcHubTokens.current
+        val newLabel = stringResource(TaxRegimeTab.NEW_FY26.labelRes)
+        val oldLabel = stringResource(TaxRegimeTab.OLD_REGIME.labelRes)
+        val selectedLabel = if (selectedRegime == TaxRegimeTab.NEW_FY26) newLabel else oldLabel
+
         SegmentedPillGroup(
             options = TaxRegimeTab.entries,
             selectedOption = selectedRegime,
             onOptionSelected = { selectedRegime = it },
-            labelProvider = { it.label },
+            labelProvider = { if (it == TaxRegimeTab.NEW_FY26) newLabel else oldLabel },
             modifier = Modifier.fillMaxWidth()
         )
 
-        NeonCard(useGradientBorder = true) {
+        CalcHubCard(useGradientBorder = true) {
             Text(
-                text = "${selectedRegime.label.uppercase()} · ESTIMATED TAX",
+                text = stringResource(R.string.tax_estimated_header, selectedLabel.uppercase()),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 color = tokens.accentPrimary
             )
@@ -146,8 +165,8 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
             Spacer(modifier = Modifier.height(10.dp))
             HorizontalDivider(color = tokens.cardBorder)
             Spacer(modifier = Modifier.height(10.dp))
-            ResultRow("Net Take-Home (Post Tax)", inrFormat.format(shownNet), isTotal = true)
-            ResultRow("Effective Tax Rate", String.format(Locale.US, "%.1f%%", effectiveRate))
+            ResultRow(stringResource(R.string.tax_net_take_home), inrFormat.format(shownNet), isTotal = true)
+            ResultRow(stringResource(R.string.tax_effective_rate), String.format(Locale.US, "%.1f%%", effectiveRate))
         }
 
         // Face-Off Comparison Banner
@@ -168,12 +187,16 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (newRegimeWins) "Winner: New Regime (FY26)" else "Winner: Old Regime",
+                        text = if (newRegimeWins) {
+                            stringResource(R.string.tax_winner_new)
+                        } else {
+                            stringResource(R.string.tax_winner_old)
+                        },
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = tokens.gainInk
                     )
                     Text(
-                        text = "Saves $compactDelta",
+                        text = stringResource(R.string.tax_saves_badge, compactDelta),
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontWeight = FontWeight.ExtraBold,
                             fontFeatureSettings = "tnum"
@@ -191,7 +214,11 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
                         color = tokens.surfaceLowest
                     ) {
                         Column(modifier = Modifier.padding(10.dp)) {
-                            Text("New FY26 (₹75K Std)", style = MaterialTheme.typography.labelSmall, color = tokens.inkSecondary)
+                            Text(
+                                text = stringResource(R.string.tax_new_fy26_card),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = tokens.inkSecondary
+                            )
                             Text(
                                 text = formatCompactINR(newTax, inrFormat),
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
@@ -205,7 +232,11 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
                         color = tokens.surfaceLowest
                     ) {
                         Column(modifier = Modifier.padding(10.dp)) {
-                            Text("Old Regime Slabs", style = MaterialTheme.typography.labelSmall, color = tokens.inkSecondary)
+                            Text(
+                                text = stringResource(R.string.tax_old_slabs_card),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = tokens.inkSecondary
+                            )
                             Text(
                                 text = formatCompactINR(oldTax, inrFormat),
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
@@ -217,9 +248,9 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
             }
         }
 
-        NeonCard {
+        CalcHubCard {
             CalculatorInput(
-                label = "Gross Annual Income",
+                label = stringResource(R.string.tax_gross_annual_income),
                 value = annualIncome,
                 onValueChange = { annualIncome = it },
                 range = 300_000.0..10_000_000.0,
@@ -227,7 +258,7 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(10.dp))
             CalculatorInput(
-                label = "Old Regime Deductions (80C/80D/HRA)",
+                label = stringResource(R.string.tax_old_deductions),
                 value = deductions,
                 onValueChange = { deductions = it },
                 range = 0.0..1_000_000.0,
@@ -238,9 +269,9 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
         InvestedReturnsDonutCard(
             invested = shownNet,
             returns = shownTax,
-            investedLabel = "Net Pay",
-            returnsLabel = "Tax",
-            centerLabelText = "Tax Outflow",
+            investedLabel = stringResource(R.string.tax_donut_net_pay),
+            returnsLabel = stringResource(R.string.label_tax),
+            centerLabelText = stringResource(R.string.tax_donut_center),
             useGainLossColors = true
         )
 

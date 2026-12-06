@@ -31,11 +31,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 import java.text.NumberFormat
 import java.util.Locale
@@ -64,6 +67,7 @@ fun DonutChart(
     showLegend: Boolean = true
 ) {
     val tokens = LocalCalcHubTokens.current
+    val resources = LocalResources.current
     val safeData = data.map { item ->
         val safeVal = if (item.value.isFinite() && item.value > 0.0) item.value else 0.0
         item.copy(value = safeVal)
@@ -84,7 +88,7 @@ fun DonutChart(
     }
 
     val primaryHeadline = centerValueText ?: "$lastPct%"
-    val primarySub = centerLabelText ?: safeData.lastOrNull()?.label ?: "Total"
+    val primarySub = centerLabelText ?: safeData.lastOrNull()?.label ?: stringResource(R.string.chart_total)
 
     val animation = remember { Animatable(0f) }
     LaunchedEffect(safeData) {
@@ -102,9 +106,15 @@ fun DonutChart(
     }
 
     val summaryDesc = buildString {
-        append("$primarySub $primaryHeadline. ")
+        append(resources.getString(R.string.chart_donut_summary_prefix, primarySub, primaryHeadline))
         safeData.forEach {
-            append("${it.label}: ${currencyFormat.format(it.value)}. ")
+            append(
+                resources.getString(
+                    R.string.chart_donut_summary_segment,
+                    it.label,
+                    currencyFormat.format(it.value)
+                )
+            )
         }
     }
 
@@ -210,7 +220,7 @@ fun DonutChart(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "${item.label} ($pct%)",
+                            text = stringResource(R.string.chart_legend_item, item.label, pct),
                             style = MaterialTheme.typography.labelMedium,
                             color = tokens.inkSecondary
                         )

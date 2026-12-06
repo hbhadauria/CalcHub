@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.ResultRow
@@ -25,17 +27,17 @@ fun ApyCalculatorScreen(onBackClick: () -> Unit) {
     val currencyFormat = rememberInrFormat(maxFractionDigits = 2)
 
     StandardResultsCalculatorLayout(
-        title = "APY Calculator",
+        title = stringResource(R.string.apy_title),
         calculatorId = "apy",
         onBackClick = onBackClick,
         resultsContent = {
-            ResultRow("Monthly Contribution", currencyFormat.format(results.first), isTotal = true)
-            ResultRow("Total Contribution", currencyFormat.format(results.second))
-            ResultRow("Monthly Pension at 60", currencyFormat.format(results.third))
+            ResultRow(stringResource(R.string.label_monthly_contribution), currencyFormat.format(results.first), isTotal = true)
+            ResultRow(stringResource(R.string.apy_total_contribution), currencyFormat.format(results.second))
+            ResultRow(stringResource(R.string.apy_monthly_pension_60), currencyFormat.format(results.third))
         },
         inputsContent = {
-            CalculatorInput("Current Age", currentAge, { currentAge = it }, 18.0..40.0, "Yr")
-            CalculatorInput("Desired Pension", pensionAmount, { pensionAmount = it }, 1000.0..5000.0, "₹")
+            CalculatorInput(stringResource(R.string.label_current_age), currentAge, { currentAge = it }, 18.0..40.0, "Yr")
+            CalculatorInput(stringResource(R.string.apy_desired_pension), pensionAmount, { pensionAmount = it }, 1000.0..5000.0, "₹")
         }
     )
 }

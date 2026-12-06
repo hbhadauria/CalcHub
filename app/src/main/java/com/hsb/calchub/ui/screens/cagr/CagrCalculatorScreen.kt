@@ -10,12 +10,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
-import com.hsb.calchub.ui.components.NeonCard
+import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.rememberInrFormat
 import java.util.Locale
@@ -34,29 +36,29 @@ fun CagrCalculatorScreen(onBackClick: () -> Unit) {
     val currencyFormat = rememberInrFormat(maxFractionDigits = 2)
 
     CalculatorScrollScaffold(
-        title = "CAGR Calculator",
+        title = stringResource(R.string.cagr_title),
         onBackClick = onBackClick,
         calculatorId = "cagr"
     ) {
-        NeonCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
-            ResultRow("CAGR", String.format(Locale.US, "%.2f%%", results.first), isTotal = true)
-            ResultRow("Total Return", String.format(Locale.US, "%.2f%%", results.second))
-            ResultRow("Absolute Gain", currencyFormat.format(results.third))
+        CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
+            ResultRow(stringResource(R.string.cagr_label), String.format(Locale.US, "%.2f%%", results.first), isTotal = true)
+            ResultRow(stringResource(R.string.cagr_total_return), String.format(Locale.US, "%.2f%%", results.second))
+            ResultRow(stringResource(R.string.cagr_absolute_gain), currencyFormat.format(results.third))
         }
 
-        NeonCard {
+        CalcHubCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                CalculatorInput("Initial Value", initialValue, { initialValue = it }, 1000.0..10000000.0, "₹")
-                CalculatorInput("Final Value", finalValue, { finalValue = it }, 1000.0..10000000.0, "₹")
-                CalculatorInput("Time Period", years, { years = it }, 1.0..30.0, "Yr")
+                CalculatorInput(stringResource(R.string.cagr_initial_value), initialValue, { initialValue = it }, 1000.0..10000000.0, "₹")
+                CalculatorInput(stringResource(R.string.cagr_final_value), finalValue, { finalValue = it }, 1000.0..10000000.0, "₹")
+                CalculatorInput(stringResource(R.string.label_time_period), years, { years = it }, 1.0..30.0, "Yr")
             }
         }
 
         InvestedReturnsDonutCard(
             invested = initialValue,
             returns = results.third,
-            investedLabel = "Initial",
-            returnsLabel = "Gain"
+            investedLabel = stringResource(R.string.cagr_donut_initial),
+            returnsLabel = stringResource(R.string.cagr_donut_gain)
         )
     }
 }

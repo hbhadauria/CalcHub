@@ -14,7 +14,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.data.repository.RecentCalculation
 import com.hsb.calchub.data.repository.SavedScenario
 import com.hsb.calchub.di.LocalAppContainer
@@ -24,7 +27,7 @@ import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
 import com.hsb.calchub.ui.components.LoanAmortizationChart
-import com.hsb.calchub.ui.components.NeonCard
+import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.formatCompactINR
 import com.hsb.calchub.ui.components.rememberInrFormat
@@ -40,6 +43,7 @@ import kotlin.math.roundToInt
 @Composable
 fun EmiCalculatorScreen(onBackClick: () -> Unit) {
     val userDataRepository = LocalAppContainer.current.userDataRepository
+    val resources = LocalResources.current
 
     var loanAmount by rememberSaveable { mutableDoubleStateOf(1_000_000.0) }
     var interestRate by rememberSaveable { mutableDoubleStateOf(9.0) }
@@ -58,14 +62,19 @@ fun EmiCalculatorScreen(onBackClick: () -> Unit) {
     val compactLoan = remember(loanAmount) { formatCompactINR(loanAmount, inrFormat) }
     val compactInterest = remember(totalInterest) { formatCompactINR(totalInterest, inrFormat) }
 
-    LaunchedEffect(loanAmount, interestRate, tenureYears, emi) {
+    LaunchedEffect(loanAmount, interestRate, tenureYears, emi, resources) {
         userDataRepository.updateLastUsed(
             RecentCalculation(
                 route = "emi",
-                calculatorName = "EMI Calculator",
-                paramsSummary = "$compactLoan @ ${String.format(Locale.US, "%.1f", interestRate)}% · $yearsInt yrs",
-                formattedValue = "${inrFormat.format(emi)}/mo",
-                secondarySummary = "Total interest $compactInterest"
+                calculatorName = resources.getString(R.string.emi_title),
+                paramsSummary = resources.getString(
+                    R.string.emi_recent_params,
+                    compactLoan,
+                    String.format(Locale.US, "%.1f", interestRate),
+                    yearsInt
+                ),
+                formattedValue = resources.getString(R.string.format_per_month, inrFormat.format(emi)),
+                secondarySummary = resources.getString(R.string.emi_recent_secondary, compactInterest)
             )
         )
     }
@@ -78,18 +87,22 @@ fun EmiCalculatorScreen(onBackClick: () -> Unit) {
             SavedScenario(
                 id = "emi_${System.currentTimeMillis()}",
                 route = "emi",
-                title = "EMI $compactLoan",
-                summary = "${String.format(Locale.US, "%.1f", interestRate)}% · $yearsInt yrs",
-                resultFormatted = "${inrFormat.format(emi)}/mo"
+                title = resources.getString(R.string.emi_vault_title, compactLoan),
+                summary = resources.getString(
+                    R.string.emi_vault_summary,
+                    String.format(Locale.US, "%.1f", interestRate),
+                    yearsInt
+                ),
+                resultFormatted = resources.getString(R.string.format_per_month, inrFormat.format(emi))
             )
         )
         scope.launch {
-            snackbarHostState.showSnackbar("Saved EMI scenario to Vault")
+            snackbarHostState.showSnackbar(resources.getString(R.string.emi_vault_snackbar))
         }
     }
 
     CalculatorScrollScaffold(
-        title = "EMI Calculator",
+        title = stringResource(R.string.emi_title),
         onBackClick = onBackClick,
         calculatorId = "emi",
         onSaveScenario = saveToVault,
@@ -97,13 +110,13 @@ fun EmiCalculatorScreen(onBackClick: () -> Unit) {
         bottomSpacerHeight = 24.dp
     ) {
         ResultCardWithLabels(
-            label1 = "Monthly EMI",
+            label1 = stringResource(R.string.label_monthly_emi),
             value1 = emi,
-            label2 = "Principal Amount",
+            label2 = stringResource(R.string.label_principal_amount),
             value2 = loanAmount,
-            label3 = "Total Interest",
+            label3 = stringResource(R.string.label_total_interest),
             value3 = totalInterest,
-            label4 = "Total Payment",
+            label4 = stringResource(R.string.label_total_payment),
             value4 = totalPayment
         )
 
@@ -135,9 +148,9 @@ internal fun LoanDonutCard(principal: Double, interest: Double) {
     InvestedReturnsDonutCard(
         invested = principal,
         returns = interest,
-        investedLabel = "Principal",
-        returnsLabel = "Interest",
-        centerLabelText = "Interest Share",
+        investedLabel = stringResource(R.string.label_principal),
+        returnsLabel = stringResource(R.string.label_interest),
+        centerLabelText = stringResource(R.string.emi_donut_center),
         useGainLossColors = true
     )
 }
@@ -150,15 +163,17 @@ internal fun LoanInputsCard(
     onInterestRateChange: (Double) -> Unit,
     tenureYears: Double,
     onTenureYearsChange: (Double) -> Unit,
-    loanLabel: String = "Loan Amount",
+    loanLabel: String? = null,
     loanRange: ClosedFloatingPointRange<Double> = 50_000.0..10_000_000.0,
     rateRange: ClosedFloatingPointRange<Double> = 5.0..20.0,
-    tenureLabel: String = "Loan Tenure",
+    tenureLabel: String? = null,
     tenureRange: ClosedFloatingPointRange<Double> = 1.0..30.0
 ) {
-    NeonCard {
+    val resolvedLoanLabel = loanLabel ?: stringResource(R.string.label_loan_amount)
+    val resolvedTenureLabel = tenureLabel ?: stringResource(R.string.emi_loan_tenure)
+    CalcHubCard {
         CalculatorInput(
-            label = loanLabel,
+            label = resolvedLoanLabel,
             value = loanAmount,
             onValueChange = onLoanAmountChange,
             range = loanRange,
@@ -166,7 +181,7 @@ internal fun LoanInputsCard(
         )
         Spacer(modifier = Modifier.height(10.dp))
         CalculatorInput(
-            label = "Interest Rate (p.a)",
+            label = stringResource(R.string.label_interest_rate_pa),
             value = interestRate,
             onValueChange = onInterestRateChange,
             range = rateRange,
@@ -174,7 +189,7 @@ internal fun LoanInputsCard(
         )
         Spacer(modifier = Modifier.height(10.dp))
         CalculatorInput(
-            label = tenureLabel,
+            label = resolvedTenureLabel,
             value = tenureYears,
             onValueChange = onTenureYearsChange,
             range = tenureRange,
@@ -200,7 +215,7 @@ fun ResultCardWithLabels(
     val tokens = LocalCalcHubTokens.current
     val currencyFormat = rememberInrFormat()
 
-    NeonCard(useGradientBorder = true) {
+    CalcHubCard(useGradientBorder = true) {
         ResultRow(label = label1, value = currencyFormat.format(if (value1.isFinite()) value1 else 0.0), isTotal = true)
         Spacer(modifier = Modifier.height(8.dp))
         HorizontalDivider(color = tokens.cardBorder)

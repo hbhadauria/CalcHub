@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.ui.theme.CalcHubSkin
 import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 import java.text.NumberFormat
@@ -180,7 +182,11 @@ fun CalculatorInput(
 
         if (isOutOfRange) {
             Text(
-                text = "Will adjust to range ${formatInputNumber(range.start)}–${formatInputNumber(range.endInclusive)}",
+                text = stringResource(
+                    R.string.component_range_adjust,
+                    formatInputNumber(range.start),
+                    formatInputNumber(range.endInclusive)
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = tokens.lossInk,
                 modifier = Modifier.padding(top = 4.dp)
@@ -237,6 +243,7 @@ private fun CalculatorInputTextBox(
                     modifier = Modifier.padding(end = 4.dp)
                 )
             }
+            val valueInputCd = stringResource(R.string.component_value_input_cd, label)
             BasicTextField(
                 value = textValue,
                 onValueChange = { next ->
@@ -267,7 +274,7 @@ private fun CalculatorInputTextBox(
                 modifier = Modifier
                     .widthIn(min = 52.dp, max = 104.dp)
                     .semantics {
-                        contentDescription = "$label value input"
+                        contentDescription = valueInputCd
                     }
                     .onFocusChanged { focusState ->
                         val nowFocused = focusState.isFocused
@@ -306,6 +313,7 @@ private fun CalculatorInputSlider(
     val haptic = LocalHapticFeedback.current
     var lastHapticBucket by remember { mutableStateOf(formatInputNumber(value)) }
     val sliderVal = value.toFloat().coerceIn(range.start.toFloat(), range.endInclusive.toFloat())
+    val sliderCd = stringResource(R.string.component_slider_cd, label)
     Slider(
         value = sliderVal,
         onValueChange = { raw ->
@@ -327,7 +335,7 @@ private fun CalculatorInputSlider(
             .fillMaxWidth()
             .height(36.dp)
             .semantics {
-                contentDescription = "$label slider"
+                contentDescription = sliderCd
             }
     )
 }
@@ -341,13 +349,16 @@ fun ResultCard(
     investedAmount: Double,
     estimatedReturns: Double,
     totalValue: Double,
-    primaryLabel: String = "Total Value",
-    investedLabel: String = "Invested",
-    returnsLabel: String = "Est. Returns",
+    primaryLabel: String? = null,
+    investedLabel: String? = null,
+    returnsLabel: String? = null,
     onSaveScenario: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalCalcHubTokens.current
+    val resolvedPrimaryLabel = primaryLabel ?: stringResource(R.string.label_total_value)
+    val resolvedInvestedLabel = investedLabel ?: stringResource(R.string.label_invested)
+    val resolvedReturnsLabel = returnsLabel ?: stringResource(R.string.label_est_returns)
     val currencyFormat = remember {
         NumberFormat.getCurrencyInstance(Locale.Builder().setLanguage("en").setRegion("IN").build()).apply {
             maximumFractionDigits = 0
@@ -361,13 +372,22 @@ fun ResultCard(
     val totalText = currencyFormat.format(safeTotal)
     val compactBadge = formatCompactINR(safeTotal, currencyFormat)
     val multiplier = if (safeInvested > 0.0 && safeTotal > 0.0) safeTotal / safeInvested else null
+    val resultA11y = stringResource(
+        R.string.component_result_a11y,
+        resolvedPrimaryLabel,
+        totalText,
+        resolvedInvestedLabel,
+        currencyFormat.format(safeInvested),
+        resolvedReturnsLabel,
+        currencyFormat.format(safeReturns)
+    )
 
-    NeonCard(
+    CalcHubCard(
         modifier = modifier
             .fillMaxWidth()
             .semantics {
                 liveRegion = LiveRegionMode.Polite
-                contentDescription = "$primaryLabel $totalText. $investedLabel ${currencyFormat.format(safeInvested)}. $returnsLabel ${currencyFormat.format(safeReturns)}"
+                contentDescription = resultA11y
             },
         useGradientBorder = true
     ) {
@@ -387,7 +407,7 @@ fun ResultCard(
                         .background(tokens.accentPrimary)
                 )
                 Text(
-                    text = primaryLabel.uppercase(),
+                    text = resolvedPrimaryLabel.uppercase(),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = tokens.accentPrimary
                 )
@@ -428,12 +448,12 @@ fun ResultCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.BookmarkAdd,
-                                contentDescription = "Save scenario to Vault",
+                                contentDescription = stringResource(R.string.scaffold_save_to_vault_cd),
                                 tint = tokens.accentPrimary,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
-                                text = "Save",
+                                text = stringResource(R.string.action_save),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = tokens.inkPrimary
                             )
@@ -499,7 +519,7 @@ fun ResultCard(
                             .background(tokens.chartStart)
                     )
                     Text(
-                        text = investedLabel,
+                        text = resolvedInvestedLabel,
                         style = MaterialTheme.typography.labelMedium,
                         color = tokens.inkSecondary,
                         maxLines = 1,
@@ -536,7 +556,7 @@ fun ResultCard(
                             .background(tokens.chartEnd)
                     )
                     Text(
-                        text = returnsLabel,
+                        text = resolvedReturnsLabel,
                         style = MaterialTheme.typography.labelMedium,
                         color = tokens.inkSecondary,
                         maxLines = 1,
@@ -609,6 +629,7 @@ fun InflationAdjustmentControl(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalCalcHubTokens.current
+    val inflationToggleCd = stringResource(R.string.label_adjust_for_inflation)
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -617,12 +638,12 @@ fun InflationAdjustmentControl(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Adjust for Inflation",
+                    text = inflationToggleCd,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = tokens.inkPrimary
                 )
                 Text(
-                    text = "Discount maturity to today's purchasing power",
+                    text = stringResource(R.string.component_inflation_subtitle),
                     style = MaterialTheme.typography.labelSmall,
                     color = tokens.inkMuted
                 )
@@ -640,19 +661,19 @@ fun InflationAdjustmentControl(
                     uncheckedBorderColor = tokens.inkSecondary.copy(alpha = 0.65f)
                 ),
                 modifier = Modifier.semantics {
-                    contentDescription = "Adjust for Inflation"
+                    contentDescription = inflationToggleCd
                 }
             )
         }
         Spacer(modifier = Modifier.height(6.dp))
         FinanceTermTooltip(
-            term = "What is Inflation Adjustment?",
-            explanation = "Converts future maturity into today's purchasing power so you see what your money will really buy."
+            term = stringResource(R.string.component_inflation_tooltip_term),
+            explanation = stringResource(R.string.component_inflation_tooltip_body)
         )
         if (enabled) {
             Spacer(modifier = Modifier.height(12.dp))
             CalculatorInput(
-                label = "Expected Inflation (p.a)",
+                label = stringResource(R.string.label_expected_inflation_pa),
                 value = inflationRate,
                 onValueChange = onInflationRateChange,
                 range = 0.0..15.0,
@@ -685,14 +706,14 @@ fun InflationAdjustedSummaryCard(
     val safeInvested = if (investedAmount.isFinite()) investedAmount.coerceAtLeast(0.0) else 0.0
     val realGain = safeReal - safeInvested
 
-    NeonCard(modifier = modifier.fillMaxWidth()) {
+    CalcHubCard(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "TODAY'S VALUE (INFLATION-ADJUSTED)",
+                text = stringResource(R.string.component_inflation_card_title),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 color = tokens.accentPrimary,
                 modifier = Modifier.weight(1f)
@@ -703,7 +724,11 @@ fun InflationAdjustedSummaryCard(
                 border = BorderStroke(1.dp, tokens.cardBorder)
             ) {
                 Text(
-                    text = String.format(Locale.US, "%.1f%% / yr · %.0fy", inflationRate, years),
+                    text = stringResource(
+                        R.string.component_inflation_badge_format,
+                        String.format(Locale.US, "%.1f%%", inflationRate),
+                        String.format(Locale.US, "%.0f", years)
+                    ),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.SemiBold,
                         fontFeatureSettings = "tnum"
@@ -742,8 +767,8 @@ fun InflationAdjustedSummaryCard(
         Spacer(modifier = Modifier.height(10.dp))
         HorizontalDivider(color = tokens.cardBorder)
         Spacer(modifier = Modifier.height(8.dp))
-        ResultRow("Nominal Maturity", formatCompactINR(safeNominal, currencyFormat))
-        ResultRow("Real Gain vs. Invested", currencyFormat.format(realGain))
+        ResultRow(stringResource(R.string.component_nominal_maturity), formatCompactINR(safeNominal, currencyFormat))
+        ResultRow(stringResource(R.string.component_real_gain), currencyFormat.format(realGain))
     }
 }
 
@@ -756,7 +781,7 @@ fun StandardDonutCard(
     centerLabelText: String? = null,
     modifier: Modifier = Modifier
 ) {
-    NeonCard(modifier = modifier) {
+    CalcHubCard(modifier = modifier) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -844,7 +869,11 @@ fun FinanceTermTooltip(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Info,
-                    contentDescription = if (expanded) "Hide explanation for $term" else "Explain $term",
+                    contentDescription = if (expanded) {
+                        stringResource(R.string.component_tooltip_hide_cd, term)
+                    } else {
+                        stringResource(R.string.component_tooltip_explain_cd, term)
+                    },
                     tint = tokens.accentPrimary,
                     modifier = Modifier.size(14.dp)
                 )
@@ -928,17 +957,19 @@ fun rememberInrFormat(maxFractionDigits: Int = 0): NumberFormat = remember(maxFr
 fun InvestedReturnsDonutCard(
     invested: Double,
     returns: Double,
-    investedLabel: String = "Invested",
-    returnsLabel: String = "Returns",
+    investedLabel: String? = null,
+    returnsLabel: String? = null,
     centerLabelText: String? = null,
     useGainLossColors: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalCalcHubTokens.current
+    val resolvedInvestedLabel = investedLabel ?: stringResource(R.string.label_invested)
+    val resolvedReturnsLabel = returnsLabel ?: stringResource(R.string.label_returns)
     StandardDonutCard(
         data = listOf(
-            DonutChartData(invested, if (useGainLossColors) tokens.gainInk else tokens.chartStart, investedLabel),
-            DonutChartData(returns, if (useGainLossColors) tokens.lossInk else tokens.chartEnd, returnsLabel)
+            DonutChartData(invested, if (useGainLossColors) tokens.gainInk else tokens.chartStart, resolvedInvestedLabel),
+            DonutChartData(returns, if (useGainLossColors) tokens.lossInk else tokens.chartEnd, resolvedReturnsLabel)
         ),
         centerLabelText = centerLabelText,
         modifier = modifier
@@ -946,7 +977,7 @@ fun InvestedReturnsDonutCard(
 }
 
 /**
- * Shared result-first layout for standard investment calculators (ResultCard -> Inputs NeonCard -> Donut).
+ * Shared result-first layout for standard investment calculators (ResultCard -> Inputs CalcHubCard -> Donut).
  */
 @Composable
 fun StandardInvestmentCalculatorLayout(
@@ -956,15 +987,23 @@ fun StandardInvestmentCalculatorLayout(
     investedAmount: Double,
     estimatedReturns: Double,
     totalValue: Double,
-    primaryLabel: String = "Total Value",
-    investedLabel: String = "Invested",
-    returnsLabel: String = "Est. Returns",
-    donutInvestedLabel: String = investedLabel,
-    donutReturnsLabel: String = if (returnsLabel == "Est. Returns") "Returns" else returnsLabel,
+    primaryLabel: String? = null,
+    investedLabel: String? = null,
+    returnsLabel: String? = null,
+    donutInvestedLabel: String? = null,
+    donutReturnsLabel: String? = null,
     centerLabelText: String? = null,
     shareSummary: String? = null,
     inputsContent: @Composable ColumnScope.() -> Unit
 ) {
+    val resolvedPrimary = primaryLabel ?: stringResource(R.string.label_total_value)
+    val resolvedInvested = investedLabel ?: stringResource(R.string.label_invested)
+    val defaultEstReturns = stringResource(R.string.label_est_returns)
+    val resolvedReturns = returnsLabel ?: defaultEstReturns
+    val resolvedDonutInvested = donutInvestedLabel ?: resolvedInvested
+    val resolvedDonutReturns = donutReturnsLabel
+        ?: if (resolvedReturns == defaultEstReturns) stringResource(R.string.label_returns) else resolvedReturns
+
     CalculatorScrollScaffold(
         title = title,
         onBackClick = onBackClick,
@@ -975,12 +1014,12 @@ fun StandardInvestmentCalculatorLayout(
             investedAmount = investedAmount,
             estimatedReturns = estimatedReturns,
             totalValue = totalValue,
-            primaryLabel = primaryLabel,
-            investedLabel = investedLabel,
-            returnsLabel = returnsLabel
+            primaryLabel = resolvedPrimary,
+            investedLabel = resolvedInvested,
+            returnsLabel = resolvedReturns
         )
 
-        NeonCard {
+        CalcHubCard {
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 content = inputsContent
@@ -990,15 +1029,15 @@ fun StandardInvestmentCalculatorLayout(
         InvestedReturnsDonutCard(
             invested = investedAmount,
             returns = estimatedReturns,
-            investedLabel = donutInvestedLabel,
-            returnsLabel = donutReturnsLabel,
+            investedLabel = resolvedDonutInvested,
+            returnsLabel = resolvedDonutReturns,
             centerLabelText = centerLabelText
         )
     }
 }
 
 /**
- * Shared result-first layout for custom-result calculators (Results NeonCard -> Inputs NeonCard -> optional footer).
+ * Shared result-first layout for custom-result calculators (Results CalcHubCard -> Inputs CalcHubCard -> optional footer).
  */
 @Composable
 fun StandardResultsCalculatorLayout(
@@ -1016,8 +1055,8 @@ fun StandardResultsCalculatorLayout(
         calculatorId = calculatorId,
         shareSummary = shareSummary
     ) {
-        NeonCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true, content = resultsContent)
-        NeonCard {
+        CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true, content = resultsContent)
+        CalcHubCard {
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 content = inputsContent

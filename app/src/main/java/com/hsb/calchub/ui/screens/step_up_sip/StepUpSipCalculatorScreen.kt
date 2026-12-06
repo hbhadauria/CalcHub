@@ -1,12 +1,11 @@
 package com.hsb.calchub.ui.screens.step_up_sip
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -25,8 +24,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.data.repository.RecentCalculation
 import com.hsb.calchub.data.repository.SavedScenario
 import com.hsb.calchub.di.LocalAppContainer
@@ -35,7 +37,7 @@ import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.InflationAdjustedSummaryCard
 import com.hsb.calchub.ui.components.InflationAdjustmentControl
-import com.hsb.calchub.ui.components.NeonCard
+import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.ResultCard
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.SegmentedPillGroup
@@ -49,9 +51,9 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private enum class StepUpSipMode(val label: String) {
-    STEP_UP("Step-Up SIP"),
-    REGULAR("Regular SIP")
+private enum class StepUpSipMode(@StringRes val labelRes: Int) {
+    STEP_UP(R.string.step_up_mode_step_up),
+    REGULAR(R.string.step_up_mode_regular)
 }
 
 /**
@@ -61,6 +63,7 @@ private enum class StepUpSipMode(val label: String) {
 @Composable
 fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
     val userDataRepository = LocalAppContainer.current.userDataRepository
+    val resources = LocalResources.current
 
     var mode by rememberSaveable { mutableStateOf(StepUpSipMode.STEP_UP) }
     var monthlyInvestment by rememberSaveable { mutableDoubleStateOf(10_000.0) }
@@ -109,14 +112,19 @@ fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
     val compactTotal = remember(shownTotal) { formatCompactINR(shownTotal, inrFormat) }
     val compactAdvantage = remember(stepUpAdvantage) { formatCompactINR(stepUpAdvantage, inrFormat) }
 
-    LaunchedEffect(monthlyInvestment, annualStepUpPct, expectedReturnRate, yearsInt, compactTotal) {
+    LaunchedEffect(monthlyInvestment, annualStepUpPct, expectedReturnRate, yearsInt, compactTotal, resources) {
         userDataRepository.updateLastUsed(
             RecentCalculation(
                 route = "step_up_sip",
-                calculatorName = "Step-up SIP",
-                paramsSummary = "${inrFormat.format(monthlyInvestment)}/mo · +${annualStepUpPct.roundToInt()}%/yr · $yearsInt yrs",
+                calculatorName = resources.getString(R.string.step_up_recent_name),
+                paramsSummary = resources.getString(
+                    R.string.step_up_recent_params,
+                    inrFormat.format(monthlyInvestment),
+                    annualStepUpPct.roundToInt(),
+                    yearsInt
+                ),
                 formattedValue = compactTotal,
-                secondarySummary = "+$compactAdvantage vs flat SIP"
+                secondarySummary = resources.getString(R.string.step_up_recent_secondary, compactAdvantage)
             )
         )
     }
@@ -129,18 +137,23 @@ fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
             SavedScenario(
                 id = "step_up_sip_${System.currentTimeMillis()}",
                 route = "step_up_sip",
-                title = "Step-up SIP +${annualStepUpPct.roundToInt()}%",
-                summary = "${inrFormat.format(monthlyInvestment)}/mo · $yearsInt yrs @ ${String.format(Locale.US, "%.1f", expectedReturnRate)}%",
+                title = resources.getString(R.string.step_up_vault_title, annualStepUpPct.roundToInt()),
+                summary = resources.getString(
+                    R.string.step_up_vault_summary,
+                    inrFormat.format(monthlyInvestment),
+                    yearsInt,
+                    String.format(Locale.US, "%.1f", expectedReturnRate)
+                ),
                 resultFormatted = compactTotal
             )
         )
         scope.launch {
-            snackbarHostState.showSnackbar("Saved Step-Up SIP ($compactTotal) to Vault")
+            snackbarHostState.showSnackbar(resources.getString(R.string.step_up_vault_snackbar, compactTotal))
         }
     }
 
     CalculatorScrollScaffold(
-        title = "Step-up SIP Calculator",
+        title = stringResource(R.string.step_up_title),
         onBackClick = onBackClick,
         calculatorId = "step_up_sip",
         onSaveScenario = saveToVault,
@@ -148,11 +161,13 @@ fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
         bottomSpacerHeight = 24.dp
     ) {
         val tokens = LocalCalcHubTokens.current
+        val stepUpLabel = stringResource(StepUpSipMode.STEP_UP.labelRes)
+        val regularLabel = stringResource(StepUpSipMode.REGULAR.labelRes)
         SegmentedPillGroup(
             options = StepUpSipMode.entries,
             selectedOption = mode,
             onOptionSelected = { mode = it },
-            labelProvider = { it.label },
+            labelProvider = { if (it == StepUpSipMode.STEP_UP) stepUpLabel else regularLabel },
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -160,9 +175,13 @@ fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
             investedAmount = shownInvested,
             estimatedReturns = shownReturns,
             totalValue = shownTotal,
-            primaryLabel = if (mode == StepUpSipMode.STEP_UP) "Step-Up Maturity" else "Regular Maturity",
-            investedLabel = "Total Invested",
-            returnsLabel = "Est. Returns",
+            primaryLabel = if (mode == StepUpSipMode.STEP_UP) {
+                stringResource(R.string.step_up_primary_step_up)
+            } else {
+                stringResource(R.string.step_up_primary_regular)
+            },
+            investedLabel = stringResource(R.string.label_total_invested),
+            returnsLabel = stringResource(R.string.label_est_returns),
             onSaveScenario = saveToVault
         )
 
@@ -190,12 +209,16 @@ fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Step-Up Advantage (+${annualStepUpPct.roundToInt()}%/yr)",
+                        text = stringResource(R.string.step_up_advantage_title, annualStepUpPct.roundToInt()),
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         color = tokens.gainInk
                     )
                     Text(
-                        text = "Year $yearsInt monthly SIP: ${inrFormat.format(stepUpProj.finalMonthlySip)}/mo",
+                        text = stringResource(
+                            R.string.step_up_final_sip,
+                            yearsInt,
+                            inrFormat.format(stepUpProj.finalMonthlySip)
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = tokens.inkSecondary
                     )
@@ -218,11 +241,11 @@ fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
             onExpectedReturnRateChange = { expectedReturnRate = it },
             timePeriodYears = timePeriodYears,
             onTimePeriodYearsChange = { timePeriodYears = it },
-            monthlyLabel = "Starting Monthly SIP",
-            returnLabel = "Expected Return (p.a)",
+            monthlyLabel = stringResource(R.string.step_up_starting_monthly),
+            returnLabel = stringResource(R.string.label_expected_return_pa),
             afterMonthlyContent = {
                 CalculatorInput(
-                    label = "Annual Step-Up",
+                    label = stringResource(R.string.step_up_annual_pct),
                     value = annualStepUpPct,
                     onValueChange = { annualStepUpPct = it },
                     range = 0.0..30.0,
@@ -240,13 +263,13 @@ fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
         )
 
         WealthGrowthSplineChart(
-            title = "Compounding Trajectory",
+            title = stringResource(R.string.step_up_chart_title),
             points = shownPoints
         )
 
-        NeonCard {
-            ResultRow("Flat Regular SIP Maturity", formatCompactINR(regTotal, inrFormat))
-            ResultRow("Step-Up SIP Maturity", formatCompactINR(stepUpProj.totalValue, inrFormat), isTotal = true)
+        CalcHubCard {
+            ResultRow(stringResource(R.string.step_up_flat_row), formatCompactINR(regTotal, inrFormat))
+            ResultRow(stringResource(R.string.step_up_step_up_row), formatCompactINR(stepUpProj.totalValue, inrFormat), isTotal = true)
         }
 
         SipGainsDonut(

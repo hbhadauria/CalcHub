@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.StandardInvestmentCalculatorLayout
@@ -24,7 +26,7 @@ fun RdCalculatorScreen(onBackClick: () -> Unit) {
     }
 
     StandardInvestmentCalculatorLayout(
-        title = "RD Calculator",
+        title = stringResource(R.string.rd_title),
         calculatorId = "rd",
         onBackClick = onBackClick,
         investedAmount = results.first,
@@ -32,21 +34,21 @@ fun RdCalculatorScreen(onBackClick: () -> Unit) {
         totalValue = results.third
     ) {
         CalculatorInput(
-            label = "Monthly Deposit",
+            label = stringResource(R.string.rd_monthly_deposit),
             value = monthlyDeposit,
             onValueChange = { monthlyDeposit = it },
             range = 100.0..50000.0,
             symbol = "₹"
         )
         CalculatorInput(
-            label = "Interest Rate (p.a)",
+            label = stringResource(R.string.label_interest_rate_pa),
             value = interestRate,
             onValueChange = { interestRate = it },
             range = 1.0..15.0,
             symbol = "%"
         )
         CalculatorInput(
-            label = "Time Period",
+            label = stringResource(R.string.label_time_period),
             value = timePeriodYears,
             onValueChange = { timePeriodYears = it },
             range = 1.0..25.0,

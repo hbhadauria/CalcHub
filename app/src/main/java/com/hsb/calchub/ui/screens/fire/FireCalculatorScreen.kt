@@ -12,14 +12,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.domain.logic.retirement.FireCalculator
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.FinanceTermTooltip
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
-import com.hsb.calchub.ui.components.NeonCard
+import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StarterPreset
 import com.hsb.calchub.ui.components.StarterPresetChips
@@ -33,6 +36,7 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun FireCalculatorScreen(onBackClick: () -> Unit) {
+    val resources = LocalResources.current
     var currentAge by rememberSaveable { mutableDoubleStateOf(26.0) }
     var monthlyExpenses by rememberSaveable { mutableDoubleStateOf(50_000.0) }
     var currentCorpus by rememberSaveable { mutableDoubleStateOf(500_000.0) }
@@ -66,57 +70,58 @@ fun FireCalculatorScreen(onBackClick: () -> Unit) {
     val currencyFormat = rememberInrFormat()
 
     val fireTimelineLabel = if (result.yearsToFire == 0) {
-        "Achieved now!"
+        stringResource(R.string.fire_achieved_now)
     } else {
-        "${result.yearsToFire} yrs (Age ${result.fireAge})"
+        stringResource(R.string.fire_timeline_format, result.yearsToFire, result.fireAge)
     }
 
     val coastStatusLabel = if (result.isCoastFireReached) {
-        "Reached!"
+        stringResource(R.string.fire_coast_reached)
     } else {
-        "Gap: ${formatCompactINR(result.coastFireGap, currencyFormat)}"
+        stringResource(R.string.fire_coast_gap, formatCompactINR(result.coastFireGap, currencyFormat))
     }
 
-    val shareSummary = remember(monthlyExpenses, currentCorpus, monthlySip, result, fireTimelineLabel, coastStatusLabel) {
-        buildString {
-            append("FIRE & Coast-FIRE Plan — CalcHub\n")
-            append("Monthly Expenses (today): ${currencyFormat.format(monthlyExpenses)}\n")
-            append("Target FIRE Corpus: ${formatCompactINR(result.fireNumber, currencyFormat)}\n")
-            append("Estimated Timeline: $fireTimelineLabel\n")
-            append("Coast-FIRE Target (Age 60): ${formatCompactINR(result.coastFireNumber, currencyFormat)} ($coastStatusLabel)")
-        }
+    val shareSummary = remember(monthlyExpenses, currentCorpus, monthlySip, result, fireTimelineLabel, coastStatusLabel, resources) {
+        resources.getString(
+            R.string.fire_share_body,
+            currencyFormat.format(monthlyExpenses),
+            formatCompactINR(result.fireNumber, currencyFormat),
+            fireTimelineLabel,
+            formatCompactINR(result.coastFireNumber, currencyFormat),
+            coastStatusLabel
+        )
     }
 
     CalculatorScrollScaffold(
-        title = "FIRE & Coast-FIRE",
+        title = stringResource(R.string.fire_title),
         onBackClick = onBackClick,
         calculatorId = "fire",
         shareSummary = shareSummary
     ) {
         val tokens = LocalCalcHubTokens.current
-        NeonCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
-            ResultRow("Target FIRE Corpus", formatCompactINR(result.fireNumber, currencyFormat), isTotal = true)
+        CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
+            ResultRow(stringResource(R.string.fire_target_corpus), formatCompactINR(result.fireNumber, currencyFormat), isTotal = true)
             HorizontalDivider(color = tokens.cardBorder, modifier = Modifier.padding(vertical = 6.dp))
-            ResultRow("Time to FIRE", fireTimelineLabel)
-            ResultRow("Coast-FIRE Target (Age 60)", formatCompactINR(result.coastFireNumber, currencyFormat))
-            ResultRow("Coast-FIRE Status", coastStatusLabel)
+            ResultRow(stringResource(R.string.fire_time_to_fire), fireTimelineLabel)
+            ResultRow(stringResource(R.string.fire_coast_target), formatCompactINR(result.coastFireNumber, currencyFormat))
+            ResultRow(stringResource(R.string.fire_coast_status), coastStatusLabel)
         }
 
         StarterPresetChips(
             presets = listOf(
-                StarterPreset("Starter ₹40K/mo") {
+                StarterPreset(stringResource(R.string.fire_preset_starter)) {
                     currentAge = 24.0
                     monthlyExpenses = 40_000.0
                     currentCorpus = 200_000.0
                     monthlySip = 15_000.0
                 },
-                StarterPreset("Metro ₹80K/mo") {
+                StarterPreset(stringResource(R.string.fire_preset_metro)) {
                     currentAge = 27.0
                     monthlyExpenses = 80_000.0
                     currentCorpus = 1_000_000.0
                     monthlySip = 35_000.0
                 },
-                StarterPreset("Fat FIRE ₹1.5L/mo") {
+                StarterPreset(stringResource(R.string.fire_preset_fat)) {
                     currentAge = 30.0
                     monthlyExpenses = 150_000.0
                     currentCorpus = 3_000_000.0
@@ -125,18 +130,18 @@ fun FireCalculatorScreen(onBackClick: () -> Unit) {
             )
         )
 
-        NeonCard {
+        CalcHubCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                CalculatorInput("Current Age", currentAge, { currentAge = it }, 18.0..55.0, "Yr")
-                CalculatorInput("Monthly Expenses (Today)", monthlyExpenses, { monthlyExpenses = it }, 10_000.0..500_000.0, "₹")
-                CalculatorInput("Existing Portfolio", currentCorpus, { currentCorpus = it }, 0.0..50_000_000.0, "₹")
-                CalculatorInput("Monthly Investment (SIP)", monthlySip, { monthlySip = it }, 0.0..500_000.0, "₹")
-                CalculatorInput("Expected Return (p.a)", expectedReturnPct, { expectedReturnPct = it }, 4.0..24.0, "%")
-                CalculatorInput("Inflation Rate", inflationPct, { inflationPct = it }, 2.0..12.0, "%")
-                CalculatorInput("Safe Withdrawal Rate", safeWithdrawalRatePct, { safeWithdrawalRatePct = it }, 2.5..6.0, "%")
+                CalculatorInput(stringResource(R.string.label_current_age), currentAge, { currentAge = it }, 18.0..55.0, "Yr")
+                CalculatorInput(stringResource(R.string.fire_monthly_expenses), monthlyExpenses, { monthlyExpenses = it }, 10_000.0..500_000.0, "₹")
+                CalculatorInput(stringResource(R.string.fire_existing_portfolio), currentCorpus, { currentCorpus = it }, 0.0..50_000_000.0, "₹")
+                CalculatorInput(stringResource(R.string.fire_monthly_sip), monthlySip, { monthlySip = it }, 0.0..500_000.0, "₹")
+                CalculatorInput(stringResource(R.string.label_expected_return_pa), expectedReturnPct, { expectedReturnPct = it }, 4.0..24.0, "%")
+                CalculatorInput(stringResource(R.string.label_inflation_rate), inflationPct, { inflationPct = it }, 2.0..12.0, "%")
+                CalculatorInput(stringResource(R.string.fire_swr), safeWithdrawalRatePct, { safeWithdrawalRatePct = it }, 2.5..6.0, "%")
                 FinanceTermTooltip(
-                    term = "What is Coast-FIRE?",
-                    explanation = "The amount you need invested today so compounding alone reaches your FIRE goal by age 60 without adding another rupee."
+                    term = stringResource(R.string.fire_tooltip_term),
+                    explanation = stringResource(R.string.fire_tooltip_body)
                 )
             }
         }
@@ -144,9 +149,9 @@ fun FireCalculatorScreen(onBackClick: () -> Unit) {
         InvestedReturnsDonutCard(
             invested = currentCorpus.coerceAtLeast(0.0),
             returns = (result.fireNumber - currentCorpus).coerceAtLeast(0.0),
-            investedLabel = "Current",
-            returnsLabel = "To Grow",
-            centerLabelText = "FIRE Progress"
+            investedLabel = stringResource(R.string.label_current),
+            returnsLabel = stringResource(R.string.fire_donut_grow),
+            centerLabelText = stringResource(R.string.fire_donut_center)
         )
     }
 }

@@ -10,14 +10,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.InflationAdjustedSummaryCard
 import com.hsb.calchub.ui.components.InflationAdjustmentControl
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
-import com.hsb.calchub.ui.components.NeonCard
+import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.ResultCard
 import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 
@@ -46,7 +48,7 @@ fun LumpsumCalculatorScreen(onBackClick: () -> Unit) {
     }
 
     CalculatorScrollScaffold(
-        title = "Lumpsum Calculator",
+        title = stringResource(R.string.lumpsum_title),
         onBackClick = onBackClick,
         calculatorId = "lumpsum"
     ) {
@@ -67,24 +69,24 @@ fun LumpsumCalculatorScreen(onBackClick: () -> Unit) {
             )
         }
 
-        NeonCard {
+        CalcHubCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CalculatorInput(
-                    label = "Total Investment",
+                    label = stringResource(R.string.label_total_investment),
                     value = totalInvestment,
                     onValueChange = { totalInvestment = it },
                     range = 1000.0..10000000.0,
                     symbol = "₹"
                 )
                 CalculatorInput(
-                    label = "Expected Return Rate (p.a)",
+                    label = stringResource(R.string.label_expected_return_rate_pa),
                     value = expectedReturnRate,
                     onValueChange = { expectedReturnRate = it },
                     range = 1.0..30.0,
                     symbol = "%"
                 )
                 CalculatorInput(
-                    label = "Time Period",
+                    label = stringResource(R.string.label_time_period),
                     value = timePeriodYears,
                     onValueChange = { timePeriodYears = it },
                     range = 1.0..40.0,

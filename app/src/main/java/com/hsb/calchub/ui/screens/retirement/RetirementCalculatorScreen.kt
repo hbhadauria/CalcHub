@@ -3,7 +3,6 @@ package com.hsb.calchub.ui.screens.retirement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -25,11 +24,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.R
 import com.hsb.calchub.data.repository.RecentCalculation
 import com.hsb.calchub.data.repository.SavedScenario
 import com.hsb.calchub.di.LocalAppContainer
@@ -38,7 +40,7 @@ import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.FireTimelineChart
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
-import com.hsb.calchub.ui.components.NeonCard
+import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.OdometerText
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.formatCompactINR
@@ -54,6 +56,7 @@ import kotlin.math.roundToInt
 @Composable
 fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
     val userDataRepository = LocalAppContainer.current.userDataRepository
+    val resources = LocalResources.current
 
     var currentAge by rememberSaveable { mutableDoubleStateOf(28.0) }
     var retirementAge by rememberSaveable { mutableDoubleStateOf(55.0) }
@@ -90,14 +93,19 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
     val compactCorpus = remember(safeCorpus) { formatCompactINR(safeCorpus, inrFormat) }
     val compactSip = remember(safeMonthlySip) { formatCompactINR(safeMonthlySip, inrFormat) }
 
-    LaunchedEffect(safeCurrentAge, safeRetireAge, monthlyExpenses, compactCorpus) {
+    LaunchedEffect(safeCurrentAge, safeRetireAge, monthlyExpenses, compactCorpus, resources) {
         userDataRepository.updateLastUsed(
             RecentCalculation(
                 route = "retirement",
-                calculatorName = "FIRE / Retirement",
-                paramsSummary = "Age ${safeCurrentAge.roundToInt()} → ${safeRetireAge.roundToInt()} · ${inrFormat.format(monthlyExpenses)}/mo",
+                calculatorName = resources.getString(R.string.retirement_recent_name),
+                paramsSummary = resources.getString(
+                    R.string.retirement_recent_params,
+                    safeCurrentAge.roundToInt(),
+                    safeRetireAge.roundToInt(),
+                    inrFormat.format(monthlyExpenses)
+                ),
                 formattedValue = compactCorpus,
-                secondarySummary = "SIP needed: $compactSip/mo"
+                secondarySummary = resources.getString(R.string.retirement_recent_secondary, compactSip)
             )
         )
     }
@@ -110,18 +118,18 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
             SavedScenario(
                 id = "fire_${System.currentTimeMillis()}",
                 route = "retirement",
-                title = "FIRE @ ${safeRetireAge.roundToInt()}",
-                summary = "${inrFormat.format(monthlyExpenses)}/mo · 25x corpus",
+                title = resources.getString(R.string.retirement_vault_title, safeRetireAge.roundToInt()),
+                summary = resources.getString(R.string.retirement_vault_summary, inrFormat.format(monthlyExpenses)),
                 resultFormatted = compactCorpus
             )
         )
         scope.launch {
-            snackbarHostState.showSnackbar("Saved FIRE plan ($compactCorpus) to Vault")
+            snackbarHostState.showSnackbar(resources.getString(R.string.retirement_vault_snackbar, compactCorpus))
         }
     }
 
     CalculatorScrollScaffold(
-        title = "Retirement / FIRE",
+        title = stringResource(R.string.retirement_title),
         onBackClick = onBackClick,
         calculatorId = "retirement",
         onSaveScenario = saveToVault,
@@ -129,7 +137,7 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
         bottomSpacerHeight = 24.dp
     ) {
         val tokens = LocalCalcHubTokens.current
-        NeonCard(
+        CalcHubCard(
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             useGradientBorder = true
         ) {
@@ -144,7 +152,7 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
                         .background(tokens.accentPrimary)
                 )
                 Text(
-                    text = "TARGET CORPUS AT AGE ${safeRetireAge.roundToInt()}",
+                    text = stringResource(R.string.retirement_target_corpus_at, safeRetireAge.roundToInt()),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = tokens.accentPrimary
                 )
@@ -160,17 +168,24 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
             Spacer(modifier = Modifier.height(10.dp))
             HorizontalDivider(color = tokens.cardBorder)
             Spacer(modifier = Modifier.height(10.dp))
-            ResultRow("Monthly SIP Needed", "${inrFormat.format(safeMonthlySip)}/mo", isTotal = true)
             ResultRow(
-                "Annual Expense @ ${safeRetireAge.roundToInt()}",
+                stringResource(R.string.retirement_monthly_sip_needed),
+                stringResource(R.string.format_per_month, inrFormat.format(safeMonthlySip)),
+                isTotal = true
+            )
+            ResultRow(
+                stringResource(R.string.retirement_annual_expense_at, safeRetireAge.roundToInt()),
                 formatCompactINR(if (futureAnnualExpenses.isFinite()) futureAnnualExpenses else 0.0, inrFormat)
             )
-            ResultRow("Accumulation Horizon", "${yearsToRetire.roundToInt()} yrs")
+            ResultRow(
+                stringResource(R.string.retirement_horizon),
+                stringResource(R.string.format_years, yearsToRetire.roundToInt())
+            )
         }
 
-        NeonCard {
+        CalcHubCard {
             CalculatorInput(
-                label = "Current Age",
+                label = stringResource(R.string.label_current_age),
                 value = safeCurrentAge,
                 onValueChange = { next ->
                     currentAge = next
@@ -183,7 +198,7 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(10.dp))
             CalculatorInput(
-                label = "Target Retirement Age",
+                label = stringResource(R.string.retirement_target_age),
                 value = safeRetireAge,
                 onValueChange = { next ->
                     retirementAge = next.coerceAtLeast(safeCurrentAge + 1.0)
@@ -193,7 +208,7 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(10.dp))
             CalculatorInput(
-                label = "Current Monthly Expenses",
+                label = stringResource(R.string.retirement_current_expenses),
                 value = monthlyExpenses,
                 onValueChange = { monthlyExpenses = it },
                 range = 10_000.0..300_000.0,
@@ -201,7 +216,7 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(10.dp))
             CalculatorInput(
-                label = "Expected Inflation (p.a)",
+                label = stringResource(R.string.label_expected_inflation_pa),
                 value = inflationRate,
                 onValueChange = { inflationRate = it },
                 range = 3.0..12.0,
@@ -209,7 +224,7 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(10.dp))
             CalculatorInput(
-                label = "Expected Return (p.a)",
+                label = stringResource(R.string.label_expected_return_pa),
                 value = expectedReturn,
                 onValueChange = { expectedReturn = it },
                 range = 6.0..18.0,
@@ -225,9 +240,9 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
         InvestedReturnsDonutCard(
             invested = totalContributed,
             returns = wealthCompounded,
-            investedLabel = "SIP Invested",
-            returnsLabel = "Compounding",
-            centerLabelText = "Corpus Split"
+            investedLabel = stringResource(R.string.retirement_donut_invested),
+            returnsLabel = stringResource(R.string.retirement_donut_returns),
+            centerLabelText = stringResource(R.string.retirement_donut_center)
         )
 
         SnackbarHost(hostState = snackbarHostState)

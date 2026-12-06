@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.ResultRow
@@ -25,17 +27,17 @@ fun PostOfficeMisCalculatorScreen(onBackClick: () -> Unit) {
     val currencyFormat = rememberInrFormat(maxFractionDigits = 2)
 
     StandardResultsCalculatorLayout(
-        title = "Post Office MIS",
+        title = stringResource(R.string.pomis_title),
         calculatorId = "post_office_mis",
         onBackClick = onBackClick,
         resultsContent = {
-            ResultRow("Investment", currencyFormat.format(results.first))
-            ResultRow("Monthly Income", currencyFormat.format(results.second), isTotal = true)
-            ResultRow("Total Income (5 Yr)", currencyFormat.format(results.third))
+            ResultRow(stringResource(R.string.label_investment), currencyFormat.format(results.first))
+            ResultRow(stringResource(R.string.pomis_monthly_income), currencyFormat.format(results.second), isTotal = true)
+            ResultRow(stringResource(R.string.pomis_total_income), currencyFormat.format(results.third))
         },
         inputsContent = {
-            CalculatorInput("Investment Amount", investment, { investment = it }, 1000.0..900000.0, "₹")
-            CalculatorInput("Interest Rate", interestRate, { interestRate = it }, 1.0..15.0, "%")
+            CalculatorInput(stringResource(R.string.label_investment_amount), investment, { investment = it }, 1000.0..900000.0, "₹")
+            CalculatorInput(stringResource(R.string.label_interest_rate), interestRate, { interestRate = it }, 1.0..15.0, "%")
         }
     )
 }

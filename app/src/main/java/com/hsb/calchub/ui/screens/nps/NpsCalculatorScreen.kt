@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.StandardInvestmentCalculatorLayout
@@ -26,7 +28,7 @@ fun NpsCalculatorScreen(onBackClick: () -> Unit) {
     }
 
     StandardInvestmentCalculatorLayout(
-        title = "NPS Calculator",
+        title = stringResource(R.string.nps_title),
         calculatorId = "nps",
         onBackClick = onBackClick,
         investedAmount = results.first,
@@ -34,21 +36,21 @@ fun NpsCalculatorScreen(onBackClick: () -> Unit) {
         totalValue = results.third
     ) {
         CalculatorInput(
-            label = "Monthly Contribution",
+            label = stringResource(R.string.label_monthly_contribution),
             value = monthlyContribution,
             onValueChange = { monthlyContribution = it },
             range = 500.0..50000.0,
             symbol = "₹"
         )
         CalculatorInput(
-            label = "Expected Return Rate (p.a)",
+            label = stringResource(R.string.label_expected_return_rate_pa),
             value = expectedReturnRate,
             onValueChange = { expectedReturnRate = it },
             range = 1.0..20.0,
             symbol = "%"
         )
         CalculatorInput(
-            label = "Current Age",
+            label = stringResource(R.string.label_current_age),
             value = currentAge,
             onValueChange = { next ->
                 currentAge = next
@@ -60,7 +62,7 @@ fun NpsCalculatorScreen(onBackClick: () -> Unit) {
             symbol = "Yr"
         )
         CalculatorInput(
-            label = "Retirement Age",
+            label = stringResource(R.string.label_retirement_age),
             value = safeRetirementAge,
             onValueChange = { retirementAge = it.coerceAtLeast(currentAge + 1.0) },
             range = (currentAge + 1.0).coerceAtMost(69.0)..70.0,

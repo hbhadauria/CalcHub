@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
@@ -26,24 +28,24 @@ fun ScssCalculatorScreen(onBackClick: () -> Unit) {
     val currencyFormat = rememberInrFormat(maxFractionDigits = 2)
 
     StandardResultsCalculatorLayout(
-        title = "SCSS Calculator",
+        title = stringResource(R.string.scss_title),
         calculatorId = "scss",
         onBackClick = onBackClick,
         resultsContent = {
-            ResultRow("Investment", currencyFormat.format(results.first))
-            ResultRow("Total Interest (5 Yr)", currencyFormat.format(results.second))
-            ResultRow("Maturity Value", currencyFormat.format(results.third), isTotal = true)
+            ResultRow(stringResource(R.string.label_investment), currencyFormat.format(results.first))
+            ResultRow(stringResource(R.string.scss_total_interest), currencyFormat.format(results.second))
+            ResultRow(stringResource(R.string.label_maturity_value), currencyFormat.format(results.third), isTotal = true)
         },
         inputsContent = {
-            CalculatorInput("Investment Amount", investment, { investment = it }, 1000.0..3000000.0, "₹")
-            CalculatorInput("Interest Rate", interestRate, { interestRate = it }, 1.0..15.0, "%")
+            CalculatorInput(stringResource(R.string.label_investment_amount), investment, { investment = it }, 1000.0..3000000.0, "₹")
+            CalculatorInput(stringResource(R.string.label_interest_rate), interestRate, { interestRate = it }, 1.0..15.0, "%")
         },
         footerContent = {
             InvestedReturnsDonutCard(
                 invested = investment,
                 returns = results.second,
-                investedLabel = "Principal",
-                returnsLabel = "Interest"
+                investedLabel = stringResource(R.string.label_principal),
+                returnsLabel = stringResource(R.string.label_interest)
             )
         }
     )
