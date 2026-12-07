@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StandardResultsCalculatorLayout
 import com.hsb.calchub.ui.components.rememberInrFormat
@@ -21,6 +22,11 @@ import com.hsb.calchub.ui.components.rememberInrFormat
 fun ApyCalculatorScreen(onBackClick: () -> Unit) {
     var currentAge by rememberSaveable { mutableDoubleStateOf(25.0) }
     var pensionAmount by rememberSaveable { mutableDoubleStateOf(5000.0) }
+
+    LearnPresetEffect(calculatorId = "apy") { inputs ->
+        inputs["age"]?.let { currentAge = it.coerceIn(18.0, 40.0) }
+        inputs["pension"]?.let { pensionAmount = it.coerceIn(1000.0, 5000.0) }
+    }
     val results = remember(currentAge, pensionAmount) {
         CalculatorLogic.calculateAPY(currentAge, pensionAmount)
     }

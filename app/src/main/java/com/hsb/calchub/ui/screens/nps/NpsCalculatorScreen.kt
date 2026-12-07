@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.StandardInvestmentCalculatorLayout
 
 /**
@@ -21,6 +22,13 @@ fun NpsCalculatorScreen(onBackClick: () -> Unit) {
     var expectedReturnRate by rememberSaveable { mutableDoubleStateOf(10.0) }
     var currentAge by rememberSaveable { mutableDoubleStateOf(30.0) }
     var retirementAge by rememberSaveable { mutableDoubleStateOf(60.0) }
+
+    LearnPresetEffect(calculatorId = "nps") { inputs ->
+        inputs["monthly"]?.let { monthlyContribution = it.coerceIn(500.0, 50_000.0) }
+        inputs["rate"]?.let { expectedReturnRate = it.coerceIn(1.0, 20.0) }
+        inputs["age"]?.let { currentAge = it.coerceIn(18.0, 55.0) }
+        inputs["retireAge"]?.let { retirementAge = it.coerceIn((currentAge + 1.0).coerceAtMost(69.0), 70.0) }
+    }
 
     val safeRetirementAge = retirementAge.coerceAtLeast(currentAge + 1.0)
     val results = remember(monthlyContribution, expectedReturnRate, currentAge, safeRetirementAge) {

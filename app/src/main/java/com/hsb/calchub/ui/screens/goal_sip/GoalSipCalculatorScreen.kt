@@ -23,6 +23,7 @@ import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.InflationAdjustmentControl
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StarterPreset
 import com.hsb.calchub.ui.components.StarterPresetChips
@@ -43,6 +44,16 @@ fun GoalSipCalculatorScreen(onBackClick: () -> Unit) {
     var timePeriodYears by rememberSaveable { mutableDoubleStateOf(15.0) }
     var adjustForInflation by rememberSaveable { mutableStateOf(false) }
     var inflationRate by rememberSaveable { mutableDoubleStateOf(6.0) }
+
+    LearnPresetEffect(calculatorId = "goal_sip") { inputs ->
+        inputs["target"]?.let { targetCorpus = it.coerceIn(100_000.0, 100_000_000.0) }
+        inputs["rate"]?.let { expectedReturnRate = it.coerceIn(1.0, 30.0) }
+        inputs["years"]?.let { timePeriodYears = it.coerceIn(1.0, 40.0) }
+        inputs["inflation"]?.let {
+            adjustForInflation = it > 0.0
+            if (it > 0.0) inflationRate = it.coerceIn(0.0, 15.0)
+        }
+    }
 
     val result = remember(targetCorpus, expectedReturnRate, timePeriodYears, adjustForInflation, inflationRate) {
         CalculatorLogic.calculateGoalSIP(
@@ -70,7 +81,8 @@ fun GoalSipCalculatorScreen(onBackClick: () -> Unit) {
         title = stringResource(R.string.goal_sip_title),
         onBackClick = onBackClick,
         calculatorId = "goal_sip",
-        shareSummary = shareSummary
+        shareSummary = shareSummary,
+        learnMetrics = result.requiredMonthlySip to 0.0
     ) {
         val tokens = LocalCalcHubTokens.current
         CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {

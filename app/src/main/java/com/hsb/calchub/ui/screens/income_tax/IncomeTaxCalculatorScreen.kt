@@ -40,6 +40,7 @@ import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.OdometerText
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.SegmentedPillGroup
@@ -67,6 +68,14 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
     var selectedRegime by rememberSaveable { mutableStateOf(TaxRegimeTab.NEW_FY26) }
     var annualIncome by rememberSaveable { mutableDoubleStateOf(1_800_000.0) }
     var deductions by rememberSaveable { mutableDoubleStateOf(250_000.0) }
+
+    LearnPresetEffect(calculatorId = "income_tax") { inputs ->
+        inputs["income"]?.let { annualIncome = it.coerceIn(300_000.0, 10_000_000.0) }
+        inputs["deductions"]?.let {
+            deductions = it.coerceIn(0.0, 2_000_000.0)
+            if (it > 300_000.0) selectedRegime = TaxRegimeTab.OLD_REGIME
+        }
+    }
 
     val (_, oldTax, oldNetIncome) = remember(annualIncome, deductions) {
         CalculatorLogic.calculateIncomeTax(annualIncome, deductions)
@@ -133,7 +142,8 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
         calculatorId = "income_tax",
         onSaveScenario = saveToVault,
         verticalSpacing = 14.dp,
-        bottomSpacerHeight = 24.dp
+        bottomSpacerHeight = 24.dp,
+        learnMetrics = minOf(oldTax, newTax) to 0.0
     ) {
         val tokens = LocalCalcHubTokens.current
         val newLabel = stringResource(TaxRegimeTab.NEW_FY26.labelRes)

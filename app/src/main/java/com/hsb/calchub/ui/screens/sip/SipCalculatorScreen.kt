@@ -29,6 +29,7 @@ import com.hsb.calchub.ui.components.InflationAdjustedSummaryCard
 import com.hsb.calchub.ui.components.InflationAdjustmentControl
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultCard
 import com.hsb.calchub.ui.components.StarterPreset
 import com.hsb.calchub.ui.components.StarterPresetChips
@@ -54,6 +55,12 @@ fun SipCalculatorScreen(onBackClick: () -> Unit) {
     var timePeriodYears by rememberSaveable { mutableDoubleStateOf(15.0) }
     var adjustForInflation by rememberSaveable { mutableStateOf(false) }
     var inflationRate by rememberSaveable { mutableDoubleStateOf(6.0) }
+
+    LearnPresetEffect(calculatorId = "sip") { inputs ->
+        inputs["monthly"]?.let { monthlyInvestment = it.coerceIn(500.0, 100_000.0) }
+        inputs["rate"]?.let { expectedReturnRate = it.coerceIn(1.0, 30.0) }
+        inputs["years"]?.let { timePeriodYears = it.coerceIn(1.0, 40.0) }
+    }
 
     val (investedAmount, estimatedReturns, totalValue) = remember(
         monthlyInvestment,
@@ -159,7 +166,8 @@ fun SipCalculatorScreen(onBackClick: () -> Unit) {
         onSaveScenario = saveToVault,
         shareSummary = shareSummary,
         verticalSpacing = 14.dp,
-        bottomSpacerHeight = 24.dp
+        bottomSpacerHeight = 24.dp,
+        learnMetrics = totalValue to estimatedReturns
     ) {
         ResultCard(
             investedAmount = investedAmount,
@@ -167,8 +175,7 @@ fun SipCalculatorScreen(onBackClick: () -> Unit) {
             totalValue = totalValue,
             primaryLabel = stringResource(R.string.sip_primary_label),
             investedLabel = stringResource(R.string.label_total_invested),
-            returnsLabel = stringResource(R.string.label_est_returns),
-            onSaveScenario = saveToVault
+            returnsLabel = stringResource(R.string.label_est_returns)
         )
 
         StarterPresetChips(

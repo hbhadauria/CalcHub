@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StandardResultsCalculatorLayout
 import com.hsb.calchub.ui.components.rememberInrFormat
@@ -21,6 +22,11 @@ import com.hsb.calchub.ui.components.rememberInrFormat
 fun PostOfficeMisCalculatorScreen(onBackClick: () -> Unit) {
     var investment by rememberSaveable { mutableDoubleStateOf(450000.0) }
     var interestRate by rememberSaveable { mutableDoubleStateOf(7.4) }
+
+    LearnPresetEffect(calculatorId = "post_office_mis") { inputs ->
+        inputs["principal"]?.let { investment = it.coerceIn(1_000.0, 1_500_000.0) }
+        inputs["rate"]?.let { interestRate = it.coerceIn(1.0, 15.0) }
+    }
     val results = remember(investment, interestRate) {
         CalculatorLogic.calculatePostOfficeMIS(investment, interestRate)
     }
@@ -36,7 +42,7 @@ fun PostOfficeMisCalculatorScreen(onBackClick: () -> Unit) {
             ResultRow(stringResource(R.string.pomis_total_income), currencyFormat.format(results.third))
         },
         inputsContent = {
-            CalculatorInput(stringResource(R.string.label_investment_amount), investment, { investment = it }, 1000.0..900000.0, "₹")
+            CalculatorInput(stringResource(R.string.label_investment_amount), investment, { investment = it }, 1000.0..1500000.0, "₹")
             CalculatorInput(stringResource(R.string.label_interest_rate), interestRate, { interestRate = it }, 1.0..15.0, "%")
         }
     )

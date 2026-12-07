@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StandardResultsCalculatorLayout
 import com.hsb.calchub.ui.components.ThemedCheckboxRow
@@ -24,6 +25,12 @@ fun GstCalculatorScreen(onBackClick: () -> Unit) {
     var amount by rememberSaveable { mutableDoubleStateOf(10000.0) }
     var gstRate by rememberSaveable { mutableDoubleStateOf(18.0) }
     var isInclusive by rememberSaveable { mutableStateOf(false) }
+
+    LearnPresetEffect(calculatorId = "gst") { inputs ->
+        inputs["amount"]?.let { amount = it.coerceIn(100.0, 10_000_000.0) }
+        inputs["rate"]?.let { gstRate = it.coerceIn(0.0, 28.0) }
+        inputs["inclusive"]?.let { isInclusive = it > 0.5 }
+    }
     val results = remember(amount, gstRate, isInclusive) {
         CalculatorLogic.calculateGST(amount, gstRate, isInclusive)
     }

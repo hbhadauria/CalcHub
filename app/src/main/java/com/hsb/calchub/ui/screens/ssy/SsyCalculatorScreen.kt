@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.StandardInvestmentCalculatorLayout
 
 /**
@@ -19,7 +20,13 @@ import com.hsb.calchub.ui.components.StandardInvestmentCalculatorLayout
 fun SsyCalculatorScreen(onBackClick: () -> Unit) {
     var yearlyDeposit by rememberSaveable { mutableDoubleStateOf(50000.0) }
     var interestRate by rememberSaveable { mutableDoubleStateOf(8.2) }
-    var timePeriodYears by rememberSaveable { mutableDoubleStateOf(15.0) }
+    var timePeriodYears by rememberSaveable { mutableDoubleStateOf(21.0) }
+
+    LearnPresetEffect(calculatorId = "ssy") { inputs ->
+        inputs["yearly"]?.let { yearlyDeposit = it.coerceIn(250.0, 150_000.0) }
+        inputs["rate"]?.let { interestRate = it.coerceIn(1.0, 15.0) }
+        inputs["years"]?.let { timePeriodYears = it.coerceIn(15.0, 21.0) }
+    }
 
     val results = remember(yearlyDeposit, interestRate, timePeriodYears) {
         CalculatorLogic.calculateSSY(yearlyDeposit, interestRate, timePeriodYears)

@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StandardResultsCalculatorLayout
 import com.hsb.calchub.ui.components.rememberInrFormat
@@ -22,6 +23,12 @@ fun FlatVsReducingCalculatorScreen(onBackClick: () -> Unit) {
     var loanAmount by rememberSaveable { mutableDoubleStateOf(500000.0) }
     var flatRate by rememberSaveable { mutableDoubleStateOf(10.0) }
     var tenureYears by rememberSaveable { mutableDoubleStateOf(5.0) }
+
+    LearnPresetEffect(calculatorId = "flat_vs_reducing") { inputs ->
+        inputs["principal"]?.let { loanAmount = it.coerceIn(10_000.0, 10_000_000.0) }
+        inputs["rate"]?.let { flatRate = it.coerceIn(1.0, 30.0) }
+        inputs["years"]?.let { tenureYears = it.coerceIn(1.0, 30.0) }
+    }
     val results = remember(loanAmount, flatRate, tenureYears) {
         CalculatorLogic.calculateFlatVsReducing(loanAmount, flatRate, tenureYears)
     }

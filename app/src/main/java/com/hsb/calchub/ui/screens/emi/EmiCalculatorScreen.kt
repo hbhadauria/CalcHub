@@ -26,6 +26,7 @@ import com.hsb.calchub.domain.logic.loan.LoanScheduleCalculator
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.LoanAmortizationChart
 import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.ResultRow
@@ -41,13 +42,22 @@ import kotlin.math.roundToInt
  * crossover chart, Donut breakdown, and slider inputs.
  */
 @Composable
-fun EmiCalculatorScreen(onBackClick: () -> Unit) {
+fun EmiCalculatorScreen(
+    onBackClick: () -> Unit,
+    calculatorId: String = "emi"
+) {
     val userDataRepository = LocalAppContainer.current.userDataRepository
     val resources = LocalResources.current
 
     var loanAmount by rememberSaveable { mutableDoubleStateOf(1_000_000.0) }
     var interestRate by rememberSaveable { mutableDoubleStateOf(9.0) }
     var tenureYears by rememberSaveable { mutableDoubleStateOf(10.0) }
+
+    LearnPresetEffect(calculatorId = calculatorId) { inputs ->
+        inputs["principal"]?.let { loanAmount = it.coerceIn(10_000.0, 100_000_000.0) }
+        inputs["rate"]?.let { interestRate = it.coerceIn(1.0, 30.0) }
+        inputs["years"]?.let { tenureYears = it.coerceIn(1.0, 30.0) }
+    }
 
     val (emi, totalInterest, totalPayment) = remember(loanAmount, interestRate, tenureYears) {
         CalculatorLogic.calculateEMI(loanAmount, interestRate, tenureYears)
@@ -104,7 +114,7 @@ fun EmiCalculatorScreen(onBackClick: () -> Unit) {
     CalculatorScrollScaffold(
         title = stringResource(R.string.emi_title),
         onBackClick = onBackClick,
-        calculatorId = "emi",
+        calculatorId = calculatorId,
         onSaveScenario = saveToVault,
         verticalSpacing = 14.dp,
         bottomSpacerHeight = 24.dp

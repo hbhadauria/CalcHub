@@ -20,6 +20,7 @@ import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.rememberInrFormat
 import com.hsb.calchub.ui.theme.LocalCalcHubTokens
@@ -34,6 +35,13 @@ fun XirrCalculatorScreen(onBackClick: () -> Unit) {
     var investment2 by rememberSaveable { mutableDoubleStateOf(10000.0) }
     var investment3 by rememberSaveable { mutableDoubleStateOf(10000.0) }
     var returns by rememberSaveable { mutableDoubleStateOf(35000.0) }
+
+    LearnPresetEffect(calculatorId = "xirr") { inputs ->
+        inputs["inv1"]?.let { investment1 = it.coerceIn(1_000.0, 1_000_000.0) }
+        inputs["inv2"]?.let { investment2 = it.coerceIn(1_000.0, 1_000_000.0) }
+        inputs["inv3"]?.let { investment3 = it.coerceIn(1_000.0, 1_000_000.0) }
+        inputs["current"]?.let { returns = it.coerceIn(1_000.0, 5_000_000.0) }
+    }
     val results = remember(investment1, investment2, investment3, returns) {
         CalculatorLogic.calculateXIRR(listOf(investment1, investment2, investment3), returns)
     }

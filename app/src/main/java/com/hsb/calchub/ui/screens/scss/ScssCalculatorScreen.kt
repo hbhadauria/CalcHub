@@ -11,6 +11,7 @@ import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StandardResultsCalculatorLayout
 import com.hsb.calchub.ui.components.rememberInrFormat
@@ -22,6 +23,11 @@ import com.hsb.calchub.ui.components.rememberInrFormat
 fun ScssCalculatorScreen(onBackClick: () -> Unit) {
     var investment by rememberSaveable { mutableDoubleStateOf(500000.0) }
     var interestRate by rememberSaveable { mutableDoubleStateOf(8.2) }
+
+    LearnPresetEffect(calculatorId = "scss") { inputs ->
+        inputs["principal"]?.let { investment = it.coerceIn(1_000.0, 3_000_000.0) }
+        inputs["rate"]?.let { interestRate = it.coerceIn(1.0, 15.0) }
+    }
     val results = remember(investment, interestRate) {
         CalculatorLogic.calculateSCSS(investment, interestRate)
     }

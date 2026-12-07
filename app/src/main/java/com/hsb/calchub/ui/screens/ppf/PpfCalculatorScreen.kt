@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.StandardInvestmentCalculatorLayout
 
 /**
@@ -20,6 +21,12 @@ fun PpfCalculatorScreen(onBackClick: () -> Unit) {
     var yearlyInvestment by rememberSaveable { mutableDoubleStateOf(100000.0) }
     var interestRate by rememberSaveable { mutableDoubleStateOf(7.1) }
     var timePeriodYears by rememberSaveable { mutableDoubleStateOf(15.0) }
+
+    LearnPresetEffect(calculatorId = "ppf") { inputs ->
+        inputs["yearly"]?.let { yearlyInvestment = it.coerceIn(500.0, 150_000.0) }
+        inputs["rate"]?.let { interestRate = it.coerceIn(1.0, 15.0) }
+        inputs["years"]?.let { timePeriodYears = it.coerceIn(15.0, 50.0) }
+    }
 
     val results = remember(yearlyInvestment, interestRate, timePeriodYears) {
         CalculatorLogic.calculatePPF(yearlyInvestment, interestRate, timePeriodYears)

@@ -11,5 +11,5 @@ import com.hsb.calchub.ui.screens.lumpsum.LumpsumCalculatorScreen
  */
 @Composable
 fun MfReturnsCalculatorScreen(onBackClick: () -> Unit) {
-    LumpsumCalculatorScreen(onBackClick)
+    LumpsumCalculatorScreen(onBackClick = onBackClick, calculatorId = "mf_returns")
 }

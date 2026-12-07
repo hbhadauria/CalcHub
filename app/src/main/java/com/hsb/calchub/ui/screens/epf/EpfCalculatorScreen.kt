@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.StandardInvestmentCalculatorLayout
 
 /**
@@ -20,6 +21,12 @@ fun EpfCalculatorScreen(onBackClick: () -> Unit) {
     var monthlyContribution by rememberSaveable { mutableDoubleStateOf(5000.0) }
     var interestRate by rememberSaveable { mutableDoubleStateOf(8.25) }
     var timePeriodYears by rememberSaveable { mutableDoubleStateOf(20.0) }
+
+    LearnPresetEffect(calculatorId = "epf") { inputs ->
+        inputs["monthly"]?.let { monthlyContribution = it.coerceIn(500.0, 50_000.0) }
+        inputs["rate"]?.let { interestRate = it.coerceIn(1.0, 15.0) }
+        inputs["years"]?.let { timePeriodYears = it.coerceIn(1.0, 40.0) }
+    }
 
     val results = remember(monthlyContribution, interestRate, timePeriodYears) {
         CalculatorLogic.calculateEPF(monthlyContribution, interestRate, timePeriodYears)

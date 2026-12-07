@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.StandardInvestmentCalculatorLayout
 import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 
@@ -22,6 +23,11 @@ import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 fun NscCalculatorScreen(onBackClick: () -> Unit) {
     var investment by rememberSaveable { mutableDoubleStateOf(100000.0) }
     var interestRate by rememberSaveable { mutableDoubleStateOf(7.7) }
+
+    LearnPresetEffect(calculatorId = "nsc") { inputs ->
+        inputs["principal"]?.let { investment = it.coerceIn(1_000.0, 10_000_000.0) }
+        inputs["rate"]?.let { interestRate = it.coerceIn(1.0, 15.0) }
+    }
 
     val results = remember(investment, interestRate) {
         CalculatorLogic.calculateNSC(investment, interestRate)

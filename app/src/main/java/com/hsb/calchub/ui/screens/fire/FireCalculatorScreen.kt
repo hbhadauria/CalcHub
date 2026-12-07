@@ -23,6 +23,7 @@ import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.FinanceTermTooltip
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StarterPreset
 import com.hsb.calchub.ui.components.StarterPresetChips
@@ -44,6 +45,15 @@ fun FireCalculatorScreen(onBackClick: () -> Unit) {
     var expectedReturnPct by rememberSaveable { mutableDoubleStateOf(12.0) }
     var inflationPct by rememberSaveable { mutableDoubleStateOf(6.0) }
     var safeWithdrawalRatePct by rememberSaveable { mutableDoubleStateOf(4.0) }
+
+    LearnPresetEffect(calculatorId = "fire") { inputs ->
+        inputs["age"]?.let { currentAge = it.coerceIn(18.0, 55.0) }
+        inputs["expense"]?.let { monthlyExpenses = it.coerceIn(10_000.0, 500_000.0) }
+        inputs["corpus"]?.let { currentCorpus = it.coerceIn(0.0, 50_000_000.0) }
+        inputs["sip"]?.let { monthlySip = it.coerceIn(0.0, 500_000.0) }
+        inputs["rate"]?.let { expectedReturnPct = it.coerceIn(4.0, 24.0) }
+        inputs["inflation"]?.let { inflationPct = it.coerceIn(2.0, 12.0) }
+    }
 
     val result = remember(
         currentAge,
@@ -96,7 +106,8 @@ fun FireCalculatorScreen(onBackClick: () -> Unit) {
         title = stringResource(R.string.fire_title),
         onBackClick = onBackClick,
         calculatorId = "fire",
-        shareSummary = shareSummary
+        shareSummary = shareSummary,
+        learnMetrics = result.fireNumber to 0.0
     ) {
         val tokens = LocalCalcHubTokens.current
         CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
