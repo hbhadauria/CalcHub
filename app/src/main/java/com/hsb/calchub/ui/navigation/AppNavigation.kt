@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -34,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import com.hsb.calchub.ui.components.LocalIsTwoPaneLayout
 import com.hsb.calchub.ui.screens.MainScreen
 import com.hsb.calchub.ui.screens.apy.ApyCalculatorScreen
 import com.hsb.calchub.ui.screens.brokerage.BrokerageCalculatorScreen
@@ -180,7 +182,8 @@ fun AppNavigation() {
                         onCalculatorClick = ::openCalculator,
                         selectedTab = selectedMainTab,
                         onTabSelected = { selectedMainTab = it },
-                        activeDetailRoute = activeRoute
+                        activeDetailRoute = activeRoute,
+                        handleTabBack = false
                     )
                 }
 
@@ -191,10 +194,12 @@ fun AppNavigation() {
                         .weight(0.58f)
                         .fillMaxHeight()
                 ) {
-                    CalculatorRouteContent(
-                        route = activeRoute,
-                        onBackClick = ::navigateBack
-                    )
+                    CompositionLocalProvider(LocalIsTwoPaneLayout provides true) {
+                        CalculatorRouteContent(
+                            route = activeRoute,
+                            onBackClick = ::navigateBack
+                        )
+                    }
                 }
             }
         } else {

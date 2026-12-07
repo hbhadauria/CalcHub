@@ -2,6 +2,19 @@
 
 All notable changes to CalcHub will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Interactive Learn Lab**: Added a 4th `Learn` tab featuring Life-Stage Playbooks with unlockable cheat-sheets, zero-typing Guess First slider challenges, Myth vs. Math cards, 12 live Sandbox Missions with in-calculator goal HUDs, 6 category mastery rings, milestone medals, a dismissible Home Daily Spotlight, 42 one-tap inline Aha! insights, and offline `Money IQ Card` PNG sharing
+- **Local Learn Persistence**: Added offline `SharedPreferences` progress storage with graceful recovery and reset controls
+
+### Changed
+- **Input Field Precision & Step Snapping**: Restricted non-rate/count/whole-rupee inputs to integer numeric entry (`KeyboardType.Number`) with clean range-scaled slider step increments while keeping decimal input for percentage rates and share prices
+- **Accessibility, Theme Contrast & Interactions**: Improved `48dp` interactive targets, TalkBack semantics, chart labels, haptic feedback, keyboard handling, predictive back navigation, and neutral monochrome skin consistency
+
+### Fixed
+- **Financial Math Parity & Edge Cases**: Aligned default SSY maturity with 21 years and hardened numerical stability, age/tenure guards, and loop bounds across calculators with expanded unit and parity tests
+
 ## [3.1.0] - 2026-11-22
 
 ### Added

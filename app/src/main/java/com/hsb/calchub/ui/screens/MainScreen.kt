@@ -1,5 +1,6 @@
 package com.hsb.calchub.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -25,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,10 +48,11 @@ import com.hsb.calchub.ui.components.AppearanceThemeSheet
 import com.hsb.calchub.ui.components.CalcHubNavBar
 import com.hsb.calchub.ui.components.OfflinePrivacyDialog
 import com.hsb.calchub.ui.components.calcHubScreenBackdrop
+import com.hsb.calchub.ui.screens.learn.LearnScreen
 import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 
 /**
- * Primary 3-tab hub hosting Home Discovery, Saved Favorites, and Tools Lab,
+ * Primary 4-tab hub hosting Home Discovery, Gamified Learn Lab, Saved Favorites, and Tools Lab,
  * plus live Appearance & Offline Privacy controls.
  */
 @Composable
@@ -57,7 +60,8 @@ fun MainScreen(
     onCalculatorClick: (String) -> Unit,
     selectedTab: Int? = null,
     onTabSelected: ((Int) -> Unit)? = null,
-    activeDetailRoute: String? = null
+    activeDetailRoute: String? = null,
+    handleTabBack: Boolean = true
 ) {
     val appContainer = LocalAppContainer.current
     val tokens = LocalCalcHubTokens.current
@@ -67,6 +71,10 @@ fun MainScreen(
     val setTab: (Int) -> Unit = { idx ->
         localTab = idx
         onTabSelected?.invoke(idx)
+    }
+
+    BackHandler(enabled = handleTabBack && activeTab != 0) {
+        setTab(0)
     }
 
     val themePrefs by appContainer.themeRepository.preferences.collectAsStateWithLifecycle()
@@ -102,9 +110,16 @@ fun MainScreen(
                     when (tab) {
                         0 -> HomeScreen(
                             onCalculatorClick = onCalculatorClick,
-                            activeDetailRoute = activeDetailRoute
+                            activeDetailRoute = activeDetailRoute,
+                            onOpenLearn = { learnTab, itemId ->
+                                appContainer.learnSessionStore.requestLearnTarget(learnTab, itemId)
+                                setTab(1)
+                            }
                         )
-                        1 -> FavoritesScreen(
+                        1 -> LearnScreen(
+                            onCalculatorClick = onCalculatorClick
+                        )
+                        2 -> FavoritesScreen(
                             onCalculatorClick = onCalculatorClick,
                             activeDetailRoute = activeDetailRoute
                         )
@@ -206,6 +221,7 @@ private fun HubTopHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Surface(
+                modifier = Modifier.minimumInteractiveComponentSize(),
                 shape = RoundedCornerShape(999.dp),
                 color = tokens.gainBg,
                 border = BorderStroke(1.dp, tokens.gainInk.copy(alpha = 0.30f)),
@@ -231,7 +247,7 @@ private fun HubTopHeader(
             }
 
             Surface(
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(48.dp),
                 shape = CircleShape,
                 color = tokens.surfaceLowest,
                 border = BorderStroke(1.dp, tokens.cardBorder),

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -31,6 +32,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -49,6 +51,11 @@ import com.hsb.calchub.domain.model.findCalculatorByRoute
 import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 import com.hsb.calchub.ui.theme.ProvideCategoryAccent
 import kotlinx.coroutines.launch
+
+/**
+ * Indicates whether the calculator screen is rendered inside the persistent two-pane tablet split.
+ */
+val LocalIsTwoPaneLayout = staticCompositionLocalOf { false }
 
 @StringRes
 fun CalculatorCategory.labelRes(): Int = when (this) {
@@ -166,15 +173,17 @@ fun CalculatorScaffold(
                 containerColor = Color.Transparent,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 topBar = {
+                    val isTwoPane = LocalIsTwoPaneLayout.current
                     CalcHubHeader(
                         title = title,
                         subtitle = resolvedSubtitle,
                         isFavorite = isFavorite,
                         onBackClick = onBackClick,
                         onFavoriteClick = { favoritesRepository.toggleFavorite(calculatorId) },
+                        showBackButton = !isTwoPane,
                         extraActions = {
                             Surface(
-                                modifier = Modifier.size(44.dp),
+                                modifier = Modifier.size(48.dp),
                                 shape = CircleShape,
                                 color = tokens.surfaceLowest,
                                 border = BorderStroke(1.dp, tokens.cardBorder),
@@ -206,7 +215,7 @@ fun CalculatorScaffold(
                                 }
                             }
                             Surface(
-                                modifier = Modifier.size(44.dp),
+                                modifier = Modifier.size(48.dp),
                                 shape = CircleShape,
                                 color = tokens.surfaceLowest,
                                 border = BorderStroke(1.dp, tokens.cardBorder),
@@ -244,6 +253,7 @@ fun CalculatorScrollScaffold(
     shareSummary: String? = null,
     verticalSpacing: Dp = 12.dp,
     bottomSpacerHeight: Dp = 16.dp,
+    learnMetrics: Pair<Double, Double>? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     CalculatorScaffold(
@@ -258,11 +268,18 @@ fun CalculatorScrollScaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .imePadding()
                 .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(verticalSpacing)
         ) {
+            ActiveMissionHudBanner(
+                calculatorId = calculatorId,
+                metrics = learnMetrics,
+                onBackToLearn = onBackClick
+            )
             content()
+            InlineAhaInsightCard(calculatorId = calculatorId)
             Spacer(modifier = Modifier.height(bottomSpacerHeight))
         }
     }

@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,6 +62,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -220,9 +222,9 @@ fun MorphingPolygonBadge(
     selected: Boolean,
     shapeType: PolygonShapeType,
     accentPalette: CategoryAccentPalette,
-    count: Int? = null,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    count: Int? = null
 ) {
     val tokens = LocalCalcHubTokens.current
     val haptic = LocalHapticFeedback.current
@@ -423,6 +425,7 @@ fun <T> SegmentedPillGroup(
                 Surface(
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(segmentCorner))
                         .semantics { this.selected = isSelected }
                         .clickable(role = Role.Tab) {
@@ -889,8 +892,10 @@ private fun GradientModeSection(
             }
             Surface(
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .clip(RoundedCornerShape(14.dp))
-                    .clickable { onSelectGradientMode(mode) },
+                    .semantics { this.selected = isSelected }
+                    .clickable(role = Role.Tab) { onSelectGradientMode(mode) },
                 shape = RoundedCornerShape(14.dp),
                 color = if (isSelected) tokens.accentContainer else tokens.surfaceLow,
                 border = BorderStroke(
@@ -948,6 +953,7 @@ private fun SkinOptionCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(tokens.cardCornerRadius))
+            .semantics { this.selected = selected }
             .clickable(role = Role.RadioButton, onClick = onClick),
         shape = RoundedCornerShape(tokens.cardCornerRadius),
         color = bgColor,

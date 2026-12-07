@@ -44,6 +44,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hsb.calchub.R
@@ -139,7 +141,12 @@ fun WealthGrowthSplineChart(
                         )
                     }
             ) {
-                Canvas(modifier = Modifier.matchParentSize()) {
+                val wealthA11y = stringResource(R.string.chart_wealth_a11y)
+                Canvas(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .semantics { contentDescription = wealthA11y }
+                ) {
                     val padH = 8.dp.toPx()
                     val padTop = 10.dp.toPx()
                     val padBot = 8.dp.toPx()
@@ -251,16 +258,18 @@ fun LoanAmortizationChart(
     val tokens = LocalCalcHubTokens.current
     var selectedYearIdx by remember(yearlyBreakdown) { mutableIntStateOf(-1) }
     val formatter = rememberInrFormatter()
-    val label = if (selectedYearIdx in yearlyBreakdown.indices) {
-        val (p, i) = yearlyBreakdown[selectedYearIdx]
-        stringResource(
-            R.string.chart_loan_year_breakdown,
-            selectedYearIdx + 1,
-            formatCompactINR(p, formatter),
-            formatCompactINR(i, formatter)
-        )
-    } else {
-        stringResource(R.string.chart_crossover_badge, crossoverYear)
+    val label = when {
+        selectedYearIdx in yearlyBreakdown.indices -> {
+            val (p, i) = yearlyBreakdown[selectedYearIdx]
+            stringResource(
+                R.string.chart_loan_year_breakdown,
+                selectedYearIdx + 1,
+                formatCompactINR(p, formatter),
+                formatCompactINR(i, formatter)
+            )
+        }
+        crossoverYear > 0 -> stringResource(R.string.chart_crossover_badge, crossoverYear)
+        else -> stringResource(R.string.chart_no_crossover_badge)
     }
 
     ChartHeaderSurfaceCard(
@@ -286,7 +295,12 @@ fun LoanAmortizationChart(
                         }
                     }
             ) {
-                Canvas(modifier = Modifier.matchParentSize()) {
+                val loanA11y = stringResource(R.string.chart_loan_a11y)
+                Canvas(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .semantics { contentDescription = loanA11y }
+                ) {
                     val gap = 3.dp.toPx()
                     val count = bars.size.coerceAtLeast(1)
                     val barW = ((size.width - gap * (count - 1)) / count).coerceAtLeast(3f)
@@ -319,20 +333,22 @@ fun LoanAmortizationChart(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(tokens.gainBg)
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.chart_crossover_banner, crossoverYear),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = tokens.gainInk
-                )
+            if (crossoverYear > 0) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(tokens.gainBg)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.chart_crossover_banner, crossoverYear),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.gainInk
+                    )
+                }
             }
         }
 }
@@ -359,10 +375,12 @@ fun FireTimelineChart(
     ) {
             Spacer(modifier = Modifier.height(10.dp))
 
+            val fireA11y = stringResource(R.string.chart_fire_a11y, currentAge, retireAge)
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(34.dp)
+                    .semantics { contentDescription = fireA11y }
             ) {
                 val trackY = size.height / 2f
                 val trackH = 8.dp.toPx()

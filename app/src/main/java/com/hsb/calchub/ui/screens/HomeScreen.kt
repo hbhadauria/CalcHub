@@ -29,9 +29,11 @@ import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Elderly
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,8 +53,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,6 +66,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hsb.calchub.R
 import com.hsb.calchub.data.repository.RecentCalculation
 import com.hsb.calchub.di.LocalAppContainer
+import com.hsb.calchub.domain.learn.DailySpotlight
+import com.hsb.calchub.domain.learn.LearnEngine
+import com.hsb.calchub.domain.learn.LearnTab
 import com.hsb.calchub.domain.model.Calculator
 import com.hsb.calchub.domain.model.CalculatorCategory
 import com.hsb.calchub.domain.model.allCalculators
@@ -85,8 +94,8 @@ private data class CategoryOrbItem(
 )
 
 private val HOME_ORBS = listOf(
-    CategoryOrbItem(null, R.string.orb_all, Icons.Rounded.Apps, CategoryPalettes.All),
     CategoryOrbItem(CalculatorCategory.POPULAR, R.string.category_popular, Icons.Rounded.Whatshot, CategoryPalettes.All),
+    CategoryOrbItem(null, R.string.orb_all, Icons.Rounded.Apps, CategoryPalettes.All),
     CategoryOrbItem(CalculatorCategory.INVESTMENT, R.string.orb_invest, Icons.AutoMirrored.Rounded.TrendingUp, CategoryPalettes.Investment),
     CategoryOrbItem(CalculatorCategory.LOAN, R.string.category_loan, Icons.Rounded.AccountBalance, CategoryPalettes.Loan),
     CategoryOrbItem(CalculatorCategory.TAX, R.string.category_tax, Icons.AutoMirrored.Rounded.ReceiptLong, CategoryPalettes.Tax),
@@ -102,31 +111,48 @@ private val HOME_ORBS = listOf(
 @Composable
 fun HomeScreen(
     onCalculatorClick: (String) -> Unit,
-    activeDetailRoute: String? = null
+    activeDetailRoute: String? = null,
+    onOpenLearn: (LearnTab, String) -> Unit = { _, _ -> }
 ) {
     val appContainer = LocalAppContainer.current
     val favoritesRepository = appContainer.favoritesRepository
+    val learnProgressRepo = appContainer.learnProgressRepository
 
     val tokens = LocalCalcHubTokens.current
     val resources = LocalResources.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val navigateToCalculator: (String) -> Unit = { route ->
+        focusManager.clearFocus()
+        keyboardController?.hide()
+        onCalculatorClick(route)
+    }
     val favorites by favoritesRepository.favorites.collectAsStateWithLifecycle()
     val lastUsed by appContainer.userDataRepository.lastUsed.collectAsStateWithLifecycle()
+    val learnProgress by learnProgressRepo.progress.collectAsStateWithLifecycle()
+    val dailySpotlight = remember(appContainer.learnCatalog, learnProgress) {
+        LearnEngine.pickDailySpotlight(appContainer.learnCatalog, learnProgress)
+    }
 
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectedCategory by rememberSaveable { mutableStateOf<CalculatorCategory?>(null) }
+    var selectedCategory by rememberSaveable { mutableStateOf<CalculatorCategory?>(CalculatorCategory.POPULAR) }
 
     val countsByCategory = remember {
         allCalculators.groupingBy { it.category }.eachCount()
     }
 
     val filteredCalculators = remember(searchQuery, selectedCategory, resources) {
+        val q = searchQuery.trim()
         allCalculators.filter { calc ->
-            val matchesCat = when (selectedCategory) {
-                null -> true
-                CalculatorCategory.POPULAR -> calc.isPopular
-                else -> calc.category == selectedCategory
+            val matchesCat = if (q.isNotEmpty()) {
+                true
+            } else {
+                when (selectedCategory) {
+                    null -> true
+                    CalculatorCategory.POPULAR -> calc.isPopular
+                    else -> calc.category == selectedCategory
+                }
             }
-            val q = searchQuery.trim()
             val matchesQuery = q.isEmpty() ||
                 calc.name.contains(q, ignoreCase = true) ||
                 calc.subtitle.contains(q, ignoreCase = true) ||
@@ -152,12 +178,25 @@ fun HomeScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = bottomNavClearance),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        if (searchQuery.isBlank() && selectedCategory == null) {
+        if (searchQuery.isBlank() && (selectedCategory == null || selectedCategory == CalculatorCategory.POPULAR)) {
             item(key = "continue_hero") {
                 ContinueHeroBanner(
                     recent = lastUsed,
-                    onClick = { onCalculatorClick(lastUsed.route) }
+                    onClick = { navigateToCalculator(lastUsed.route) }
                 )
+            }
+            if (!learnProgress.homeStripDismissed && dailySpotlight != null) {
+                item(key = "daily_learn_spotlight") {
+                    DailyLearnSpotlightStrip(
+                        spotlight = dailySpotlight,
+                        onTry = {
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+                            onOpenLearn(dailySpotlight.tab, dailySpotlight.id)
+                        },
+                        onDismiss = { learnProgressRepo.dismissHomeSpotlight() }
+                    )
+                }
             }
         }
 
@@ -171,7 +210,7 @@ fun HomeScreen(
         item(key = "category_orbs") {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(vertical = 2.dp)
+                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
             ) {
                 items(HOME_ORBS, key = { it.labelRes }) { orb ->
                     val count = when (orb.category) {
@@ -201,13 +240,14 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = selectedCategory?.label() ?: if (searchQuery.isBlank()) {
-                        stringResource(R.string.home_all_calculators)
-                    } else {
+                    text = if (searchQuery.isNotBlank()) {
                         stringResource(R.string.home_matching_results)
+                    } else {
+                        selectedCategory?.label() ?: stringResource(R.string.home_all_calculators)
                     },
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = tokens.inkPrimary
+                    color = tokens.inkPrimary,
+                    modifier = Modifier.semantics { heading() }
                 )
                 Surface(
                     shape = RoundedCornerShape(999.dp),
@@ -269,7 +309,7 @@ fun HomeScreen(
                             isFavorite = favorites.contains(calc.route),
                             isSelectedPane = calc.route == activeDetailRoute,
                             onToggleFavorite = { favoritesRepository.toggleFavorite(calc.route) },
-                            onClick = { onCalculatorClick(calc.route) },
+                            onClick = { navigateToCalculator(calc.route) },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -288,7 +328,7 @@ fun HomeScreen(
                     isFavorite = favorites.contains(calc.route),
                     isSelectedPane = calc.route == activeDetailRoute,
                     onToggleFavorite = { favoritesRepository.toggleFavorite(calc.route) },
-                    onClick = { onCalculatorClick(calc.route) }
+                    onClick = { navigateToCalculator(calc.route) }
                 )
             }
         }
@@ -439,8 +479,13 @@ private fun AuroraCalculatorGridTile(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalCalcHubTokens.current
+    val isMinimalBlack = tokens.skin == CalcHubSkin.MINIMAL_BLACK
     val catPalette = remember(calculator.category) { CategoryPalettes.forCategory(calculator.category) }
-    val borderColor = if (isSelectedPane) catPalette.gradStart else tokens.cardBorder
+    val borderColor = when {
+        !isSelectedPane -> tokens.cardBorder
+        isMinimalBlack -> tokens.accentPrimary
+        else -> catPalette.gradStart
+    }
 
     Surface(
         modifier = modifier.clip(RoundedCornerShape(tokens.cardCornerRadius)),
@@ -471,8 +516,7 @@ private fun AuroraCalculatorGridTile(
                 CalculatorFavoriteButton(
                     calculatorName = calculator.name,
                     isFavorite = isFavorite,
-                    activeTint = catPalette.gradEnd,
-                    buttonSize = 34.dp,
+                    activeTint = if (isMinimalBlack) tokens.accentPrimary else catPalette.gradEnd,
                     onToggleFavorite = onToggleFavorite
                 )
             }
@@ -541,7 +585,6 @@ private fun DenseCalculatorRowCard(
                 calculatorName = calculator.name,
                 isFavorite = isFavorite,
                 activeTint = tokens.accentPrimary,
-                buttonSize = 36.dp,
                 onToggleFavorite = onToggleFavorite
             )
         }
@@ -641,13 +684,11 @@ private fun CalculatorFavoriteButton(
     calculatorName: String,
     isFavorite: Boolean,
     activeTint: Color,
-    buttonSize: androidx.compose.ui.unit.Dp,
     onToggleFavorite: () -> Unit
 ) {
     val tokens = LocalCalcHubTokens.current
     IconButton(
-        onClick = onToggleFavorite,
-        modifier = Modifier.size(buttonSize)
+        onClick = onToggleFavorite
     ) {
         Icon(
             imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
@@ -659,5 +700,74 @@ private fun CalculatorFavoriteButton(
             tint = if (isFavorite) activeTint else tokens.inkMuted,
             modifier = Modifier.size(18.dp)
         )
+    }
+}
+
+@Composable
+private fun DailyLearnSpotlightStrip(
+    spotlight: DailySpotlight,
+    onTry: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val tokens = LocalCalcHubTokens.current
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = tokens.surfaceLowest,
+        border = BorderStroke(1.dp, tokens.cardBorder),
+        onClick = onTry
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.School,
+                contentDescription = null,
+                tint = tokens.accentPrimary,
+                modifier = Modifier.size(18.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = spotlight.label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = tokens.accentPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = spotlight.prompt,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.inkSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = tokens.accentContainer
+            ) {
+                Text(
+                    text = stringResource(R.string.learn_spotlight_try),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = tokens.onAccentContainer,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                )
+            }
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.learn_spotlight_dismiss_cd),
+                    tint = tokens.inkMuted,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
     }
 }

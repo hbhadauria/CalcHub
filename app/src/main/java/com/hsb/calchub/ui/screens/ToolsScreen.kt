@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -50,11 +51,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -76,6 +81,7 @@ import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.floatingNavBottomPadding
 import com.hsb.calchub.ui.components.formatCompactINR
 import com.hsb.calchub.ui.components.label
+import com.hsb.calchub.ui.theme.CalcHubSkin
 import com.hsb.calchub.ui.theme.CategoryPalettes
 import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 import java.text.NumberFormat
@@ -115,7 +121,8 @@ fun ToolsScreen(
         Text(
             text = stringResource(R.string.tools_title),
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            color = tokens.inkPrimary
+            color = tokens.inkPrimary,
+            modifier = Modifier.semantics { heading() }
         )
         Text(
             text = stringResource(R.string.tools_subtitle),
@@ -159,6 +166,7 @@ private fun ToolsUnderlineTabBar(
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
                         .semantics { this.selected = isSelected }
                         .clickable(role = Role.Tab) {
@@ -166,7 +174,8 @@ private fun ToolsUnderlineTabBar(
                             onTabSelected(tab)
                         }
                         .padding(top = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Bottom
                 ) {
                     Text(
                         text = stringResource(tab.labelRes),
@@ -230,7 +239,8 @@ private fun ToolsUtilitiesSection() {
                 Text(
                     text = stringResource(R.string.tools_inr_units_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = tokens.inkPrimary
+                    color = tokens.inkPrimary,
+                    modifier = Modifier.semantics { heading() }
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 CalculatorInput(
@@ -242,6 +252,7 @@ private fun ToolsUtilitiesSection() {
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Surface(
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     shape = RoundedCornerShape(12.dp),
                     color = tokens.surfaceLow,
                     border = BorderStroke(1.dp, tokens.cardBorder)
@@ -271,7 +282,8 @@ private fun ToolsUtilitiesSection() {
                 Text(
                     text = stringResource(R.string.tools_rule72_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = tokens.inkPrimary
+                    color = tokens.inkPrimary,
+                    modifier = Modifier.semantics { heading() }
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 CalculatorInput(
@@ -388,7 +400,10 @@ private fun ToolsCompareSection(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item(key = "compare_verdict") {
-            CalcHubCard(useGradientBorder = true) {
+            CalcHubCard(
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                useGradientBorder = true
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -397,7 +412,8 @@ private fun ToolsCompareSection(
                     Text(
                         text = stringResource(R.string.tools_compare_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = tokens.inkPrimary
+                        color = tokens.inkPrimary,
+                        modifier = Modifier.semantics { heading() }
                     )
                     Surface(
                         shape = RoundedCornerShape(999.dp),
@@ -584,7 +600,8 @@ private fun ToolsVaultSection(
                 Text(
                     text = stringResource(R.string.tools_vault_saved_count, scenarios.size),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = tokens.inkPrimary
+                    color = tokens.inkPrimary,
+                    modifier = Modifier.semantics { heading() }
                 )
                 TextButton(
                     onClick = { userDataRepository.resetDefaultScenarios() }
@@ -670,22 +687,33 @@ private fun VaultScenarioCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(palette.badgeGradStart, palette.badgeGradEnd)
-                        )
-                    ),
-                contentAlignment = Alignment.Center
+            val isMinimalBlack = tokens.skin == CalcHubSkin.MINIMAL_BLACK
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = Color.Transparent,
+                border = if (isMinimalBlack) BorderStroke(1.dp, tokens.cardBorder) else null
             ) {
-                Text(
-                    text = cat.label().take(2).uppercase(),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            if (isMinimalBlack) {
+                                SolidColor(tokens.surfaceLow)
+                            } else {
+                                Brush.linearGradient(
+                                    listOf(palette.badgeGradStart, palette.badgeGradEnd)
+                                )
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = cat.label().take(2).uppercase(),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = if (isMinimalBlack) tokens.inkPrimary else Color.White
+                    )
+                }
             }
 
             Column(modifier = Modifier.weight(1f)) {
@@ -721,8 +749,7 @@ private fun VaultScenarioCard(
             }
 
             IconButton(
-                onClick = onDelete,
-                modifier = Modifier.size(36.dp)
+                onClick = onDelete
             ) {
                 Icon(
                     imageVector = Icons.Rounded.DeleteOutline,
@@ -823,28 +850,39 @@ private fun ToolsFormulasSection(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val isMinimalBlack = tokens.skin == CalcHubSkin.MINIMAL_BLACK
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(catPalette.badgeGradStart, catPalette.badgeGradEnd)
-                                        )
-                                    ),
-                                contentAlignment = Alignment.Center
+                            Surface(
+                                modifier = Modifier.size(32.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color.Transparent,
+                                border = if (isMinimalBlack) BorderStroke(1.dp, tokens.cardBorder) else null
                             ) {
-                                Icon(
-                                    imageVector = calc.icon,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            if (isMinimalBlack) {
+                                                SolidColor(tokens.surfaceLow)
+                                            } else {
+                                                Brush.linearGradient(
+                                                    listOf(catPalette.badgeGradStart, catPalette.badgeGradEnd)
+                                                )
+                                            }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = calc.icon,
+                                        contentDescription = null,
+                                        tint = if (isMinimalBlack) tokens.inkPrimary else Color.White,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                             Column {
                                 Text(

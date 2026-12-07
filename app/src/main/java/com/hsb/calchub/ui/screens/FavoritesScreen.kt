@@ -40,7 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +56,7 @@ import com.hsb.calchub.ui.components.CalcHubCard
 import com.hsb.calchub.ui.components.CalcHubSearch
 import com.hsb.calchub.ui.components.floatingNavBottomPadding
 import com.hsb.calchub.ui.components.label
+import com.hsb.calchub.ui.theme.CalcHubSkin
 import com.hsb.calchub.ui.theme.CategoryPalettes
 import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 
@@ -100,7 +104,8 @@ fun FavoritesScreen(
                     Text(
                         text = stringResource(R.string.favorites_title),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = tokens.inkPrimary
+                        color = tokens.inkPrimary,
+                        modifier = Modifier.semantics { heading() }
                     )
                     Text(
                         text = stringResource(R.string.favorites_subtitle),
@@ -215,6 +220,7 @@ fun FavoritesScreen(
                 key = { it.route }
             ) { calc ->
                 val catPalette = remember(calc.category) { CategoryPalettes.forCategory(calc.category) }
+                val isMinimalBlack = tokens.skin == CalcHubSkin.MINIMAL_BLACK
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -234,23 +240,33 @@ fun FavoritesScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(catPalette.badgeGradStart, catPalette.badgeGradEnd)
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center
+                        Surface(
+                            modifier = Modifier.size(42.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color.Transparent,
+                            border = if (isMinimalBlack) BorderStroke(1.dp, tokens.cardBorder) else null
                         ) {
-                            Icon(
-                                imageVector = calc.icon,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(22.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        if (isMinimalBlack) {
+                                            SolidColor(tokens.surfaceLow)
+                                        } else {
+                                            Brush.linearGradient(
+                                                listOf(catPalette.badgeGradStart, catPalette.badgeGradEnd)
+                                            )
+                                        }
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = calc.icon,
+                                    contentDescription = null,
+                                    tint = if (isMinimalBlack) tokens.inkPrimary else Color.White,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                         }
 
                         Column(modifier = Modifier.weight(1f)) {
@@ -292,13 +308,12 @@ fun FavoritesScreen(
                         }
 
                         IconButton(
-                            onClick = { favoritesRepository.toggleFavorite(calc.route) },
-                            modifier = Modifier.size(38.dp)
+                            onClick = { favoritesRepository.toggleFavorite(calc.route) }
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Favorite,
                                 contentDescription = stringResource(R.string.favorites_unpin_cd, calc.name),
-                                tint = catPalette.gradEnd,
+                                tint = if (isMinimalBlack) tokens.accentPrimary else catPalette.gradEnd,
                                 modifier = Modifier.size(20.dp)
                             )
                         }

@@ -6,10 +6,7 @@
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_close">Close</string>
-    <string name="action_dismiss">Dismiss</string>
     <string name="action_got_it">Got it</string>
-    <string name="action_save">Save</string>
-    <string name="action_share">Share</string>
 
     <!-- Categories & Orbs -->
     <string name="category_popular">Popular</string>
@@ -26,6 +23,7 @@
 
     <!-- Bottom navigation -->
     <string name="nav_home">Home</string>
+    <string name="nav_learn">Learn</string>
     <string name="nav_saved">Saved</string>
     <string name="nav_tools">Tools</string>
 
@@ -51,7 +49,7 @@
     <string name="favorites_title">Saved Calculators</string>
     <string name="favorites_subtitle">Pinned locally on device for instant access</string>
     <string name="favorites_pinned_count">%1$d pinned</string>
-    <string name="favorites_search_placeholder">Search saved calculators...</string>
+    <string name="favorites_search_placeholder">Search saved calculators…</string>
     <string name="favorites_empty_title">No favorites pinned yet</string>
     <string name="favorites_empty_body">Tap the heart on any calculator card or pin the top 4 daily essentials right away.</string>
     <string name="favorites_pin_essentials">Pin Essentials (SIP, EMI, Tax, PPF)</string>
@@ -103,7 +101,7 @@
     <string name="tools_vault_empty_body">Tap the Save bookmark inside any calculator to snapshot scenarios offline.</string>
     <string name="tools_vault_restore_defaults">Restore 4 Default Scenarios</string>
     <string name="tools_vault_delete_cd">Delete %1$s</string>
-    <string name="tools_formulas_search">Search 40+ financial formulas (FV, EMI, XIRR...)</string>
+    <string name="tools_formulas_search">Search 40+ financial formulas (FV, EMI, XIRR…)</string>
     <string name="tools_formulas_all_count">All 40+</string>
     <string name="tools_formulas_try">Try</string>
     <string name="tools_words_zero_rupees">Zero Rupees</string>
@@ -124,7 +122,7 @@
     <string name="scaffold_share_chooser">Share calculation</string>
     <string name="scaffold_share_cd">Share calculation summary</string>
     <string name="scaffold_save_to_vault_cd">Save scenario to Vault</string>
-    <string name="search_placeholder_default">Search 40+ calculators (SIP, Tax, EMI...)</string>
+    <string name="search_placeholder_default">Search 40+ calculators (SIP, Tax, EMI…)</string>
     <string name="search_icon_cd">Search</string>
     <string name="search_clear_cd">Clear search</string>
     <string name="header_remove_saved_cd">Remove from Saved</string>
@@ -226,11 +224,80 @@
     <string name="label_net_amount">Net Amount</string>
     <string name="label_horizon">Horizon</string>
     <string name="label_quantity">Quantity</string>
-    <string name="label_qty">Qty</string>
     <string name="label_price_per_share">Price per Share</string>
     <string name="label_yearly_investment">Yearly Investment</string>
     <string name="label_monthly_investment">Monthly Investment</string>
     <string name="label_current">Current</string>
     <string name="format_years">%1$d yrs</string>
     <string name="format_per_month">%1$s/mo</string>
+
+    <!-- Learn Lab & Gamified Financial Education -->
+    <string name="learn_eyebrow_mastery">Zero Typing · 100%% On-Device · %1$d%% Mastery</string>
+    <string name="learn_xp_pill">%1$d XP</string>
+    <string name="learn_xp_plus">+%1$d XP</string>
+    <string name="learn_next_rank">Next: %1$s (%2$d XP to go)</string>
+    <string name="learn_top_rank">Top Rank Reached!</string>
+    <string name="learn_insights_unlocked">%1$d/%2$d Aha! Insights</string>
+    <string name="learn_share_card">Money IQ Card</string>
+    <string name="learn_share_card_chooser">Share Money IQ Card</string>
+    <string name="learn_share_card_subject">My CalcHub Money IQ Card</string>
+    <string name="learn_share_card_text">My 100%% offline CalcHub Learn Lab progress — %1$s (%2$d XP, %3$d%% mastery).</string>
+    <string name="learn_reset_progress">Reset</string>
+    <string name="learn_reset_dialog_title">Reset Learn Progress?</string>
+    <string name="learn_reset_dialog_body">This clears all unlocked XP, playbook steps, myths, guesses, and sandbox missions on this device. Your calculators and saved scenarios stay untouched.</string>
+    <string name="learn_reset_confirm">Reset Progress</string>
+    <string name="learn_tab_playbooks">Playbooks</string>
+    <string name="learn_tab_guesses">Guess</string>
+    <string name="learn_tab_myths">Myths</string>
+    <string name="learn_tab_missions">Missions</string>
+    <string name="learn_tab_count">%1$d/%2$d</string>
+    <string name="learn_playbook_time">%1$d min · %2$d/%3$d</string>
+    <string name="learn_playbook_unlocked">✓ Quest Complete — Unlocked Cheat-Sheet</string>
+    <string name="learn_playbook_locked">Complete all %1$d steps to unlock this playbook\'s cheat-sheet.</string>
+    <string name="learn_guess_your_guess">Your Intuition Guess</string>
+    <string name="learn_guess_lock_reveal">Lock Guess &amp; Reveal</string>
+    <string name="learn_guess_relock">Re-Lock Guess</string>
+    <string name="learn_guess_skip">Skip</string>
+    <string name="learn_guess_next">Next Challenge</string>
+    <string name="learn_guess_explore">Explore in %1$s</string>
+    <string name="learn_guess_match">%1$d%% Match</string>
+    <string name="learn_guess_label_yours">Your Guess</string>
+    <string name="learn_guess_label_actual">Actual Math</string>
+    <string name="learn_guess_tolerance_hint">Within ±%1$d%% counts as Sharp Intuition.</string>
+    <string name="learn_myth_fact_tag">Myth vs. Fact</string>
+    <string name="learn_myth_versus_tag">A vs. B Showdown</string>
+    <string name="learn_myth_score">Deck Score: %1$d/%2$d spot on</string>
+    <string name="learn_myth_right">✓ Spot On!</string>
+    <string name="learn_myth_busted">⚡ Good Catch — Here is the Math</string>
+    <string name="learn_myth_prove">Prove in %1$s</string>
+    <string name="learn_myth_next">Next Card</string>
+    <string name="learn_missions_filter_all">All (%1$d)</string>
+    <string name="learn_missions_filter_todo">Todo (%1$d)</string>
+    <string name="learn_missions_filter_solved">Solved (%1$d)</string>
+    <string name="learn_missions_topic_all">All Topics</string>
+    <string name="learn_missions_goal">Goal: %1$s</string>
+    <string name="learn_missions_launch">Launch Sandbox</string>
+    <string name="learn_missions_replay">Replay Sandbox</string>
+    <string name="learn_missions_solved_badge">✓ Solved</string>
+    <string name="learn_missions_empty">No missions match your current filter.</string>
+    <string name="learn_spotlight_try">Play</string>
+    <string name="learn_spotlight_dismiss_cd">Dismiss daily Learn spotlight</string>
+    <string name="learn_aha_badge">AHA! INSIGHT</string>
+    <string name="learn_aha_unlocked">✓ +%1$d XP Unlocked</string>
+    <string name="learn_mission_hud_badge">SANDBOX MISSION</string>
+    <string name="learn_mission_hud_solved">✓ Mission Complete (+%1$d XP)</string>
+    <string name="learn_mission_hud_back">Back to Learn</string>
+    <string name="learn_mission_hud_close_cd">Exit active mission</string>
+    <string name="learn_ring_a11y">%1$s mastery %2$d percent (%3$d of %4$d)</string>
+    <string name="learn_deck_counter">Swipe · %1$d / %2$d</string>
+    <string name="learn_deck_prev_cd">Previous card</string>
+    <string name="learn_deck_next_cd">Next card</string>
+    <string name="learn_step_kind_insight">Insight</string>
+    <string name="learn_step_kind_mission">Mission</string>
+    <string name="learn_step_kind_guess">Guess</string>
+    <string name="learn_step_kind_myth">Myth</string>
+    <string name="chart_wealth_a11y">Wealth growth chart comparing invested amount and compounding value</string>
+    <string name="chart_loan_a11y">Yearly loan amortization chart comparing principal and interest</string>
+    <string name="chart_fire_a11y">FIRE accumulation timeline from age %1$d to retirement age %2$d</string>
+    <string name="chart_no_crossover_badge">Interest-heavy</string>
 </resources>
