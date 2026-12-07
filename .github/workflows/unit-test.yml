@@ -1,54 +1,71 @@
-name: PR Checks (Tests, Coverage & Lint)
+name: "CI: PR & Main Checks (Tests, Coverage & Lint)"
 
-# Trigger on pull requests to main, manual dispatch, or reusable workflow call
+# Trigger on pull requests to main, pushes to main, manual dispatch, or reusable workflow call
 on:
   pull_request:
+    branches: [ "main" ]
+  push:
     branches: [ "main" ]
   workflow_call:
   workflow_dispatch:
 
 permissions: {}
 
+concurrency:
+  group: pr-checks-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: Run Unit Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     permissions:
       contents: read
       checks: write
-    
+
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
+
       - name: Set up Temurin JDK 25
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: 'temurin'
           java-version: '25'
           cache: 'gradle'
-      
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
-      
+
       # Run unit + Robolectric Compose/Espresso tests, JaCoCo report, lint, debug APK, and compile androidTest
       - name: Run unit tests, lint, and compile instrumentation tests
         run: ./gradlew jacocoTestReport lintDebug assembleDebug assembleDebugAndroidTest --stacktrace
 
+      - name: Verify offline merged debug manifest
+        run: |
+          MANIFEST=$(find app/build/intermediates/merged_manifests/debug -name AndroidManifest.xml | head -n 1)
+          test -f "$MANIFEST"
+          if grep -qE 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)' "$MANIFEST"; then
+            echo "::error::Unexpected network permission found in debug merged manifest ($MANIFEST)."
+            exit 1
+          fi
 
       - name: Publish Test Report
-        uses: EnricoMi/publish-unit-test-result-action@v2
-        if: always()
+        uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         with:
           files: '**/build/test-results/test*/*.xml'
           comment_mode: off
 
-
       - name: Publish Coverage Summary
-        uses: PavanMudigonda/jacoco-reporter@v5.2.1
-        if: always()
+        uses: PavanMudigonda/jacoco-reporter@112997f0c32da82d8bfa4a972b4afe67a15529fe # v5.2.1
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         with:
           coverage_results_path: app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml
           coverage_report_name: Coverage Summary
@@ -58,4 +75,3 @@ jobs:
           minimum_coverage: 0
           fail_below_threshold: false
           publish_only_summary: true
-

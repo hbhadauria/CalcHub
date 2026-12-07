@@ -13,3 +13,7 @@ updates:
       - dependency-name: "org.apache.httpcomponents:httpclient"
       - dependency-name: "org.bitbucket.b_c:jose4j"
       - dependency-name: "org.jdom:jdom2"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
