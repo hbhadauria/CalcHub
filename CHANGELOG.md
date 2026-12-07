@@ -4,6 +4,8 @@ All notable changes to CalcHub will be documented in this file.
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-07
+
 ### Added
 - **Interactive Learn Lab**: Added a 4th `Learn` tab featuring Life-Stage Playbooks with unlockable cheat-sheets, zero-typing Guess First slider challenges, Myth vs. Math cards, 12 live Sandbox Missions with in-calculator goal HUDs, 6 category mastery rings, milestone medals, a dismissible Home Daily Spotlight, 42 one-tap inline Aha! insights, and offline `Money IQ Card` PNG sharing
 - **Local Learn Persistence**: Added offline `SharedPreferences` progress storage with graceful recovery and reset controls
