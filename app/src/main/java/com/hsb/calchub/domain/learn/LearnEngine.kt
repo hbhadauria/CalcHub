@@ -134,51 +134,43 @@ object LearnEngine {
         }
     }
 
+    private data class XpTally(val done: Int, val earnedXp: Int, val maxXp: Int)
+
+    private inline fun <T> tallyXp(
+        items: List<T>,
+        xpOf: (T) -> Int,
+        isDone: (T) -> Boolean
+    ): XpTally {
+        var done = 0
+        var earned = 0
+        var max = 0
+        for (item in items) {
+            val xp = xpOf(item)
+            max += xp
+            if (isDone(item)) {
+                earned += xp
+                done += 1
+            }
+        }
+        return XpTally(done, earned, max)
+    }
+
     fun computeLearnSummary(catalog: LearnCatalog, progress: LearnProgress): LearnSummary {
         val insightsSet = progress.completedInsights.map(LearnSlugMapper::routeToSlug).toSet()
         val missionsSet = progress.completedMissions.toSet()
 
-        var totalXp = 0
-        var maxXp = 0
+        val insights = tallyXp(catalog.insights, { it.xp }) { insightsSet.contains(it.calcSlug) }
+        val missions = tallyXp(catalog.missions, { it.xp }) { missionsSet.contains(it.id) }
+        val guesses = tallyXp(catalog.guesses, { it.xp }) { progress.completedGuesses.containsKey(it.id) }
+        val myths = tallyXp(catalog.myths, { it.xp }) { progress.answeredMyths.containsKey(it.id) }
+        val mythsCorrect = catalog.myths.count { progress.answeredMyths[it.id]?.correct == true }
 
-        var insightsDone = 0
-        for (ins in catalog.insights) {
-            maxXp += ins.xp
-            if (insightsSet.contains(ins.calcSlug)) {
-                totalXp += ins.xp
-                insightsDone += 1
-            }
-        }
-
-        var missionsDone = 0
-        for (m in catalog.missions) {
-            maxXp += m.xp
-            if (missionsSet.contains(m.id)) {
-                totalXp += m.xp
-                missionsDone += 1
-            }
-        }
-
-        var guessesDone = 0
-        for (g in catalog.guesses) {
-            maxXp += g.xp
-            if (progress.completedGuesses.containsKey(g.id)) {
-                totalXp += g.xp
-                guessesDone += 1
-            }
-        }
-
-        var mythsDone = 0
-        var mythsCorrect = 0
-        for (m in catalog.myths) {
-            maxXp += m.xp
-            val ans = progress.answeredMyths[m.id]
-            if (ans != null) {
-                totalXp += m.xp
-                mythsDone += 1
-                if (ans.correct) mythsCorrect += 1
-            }
-        }
+        val insightsDone = insights.done
+        val missionsDone = missions.done
+        val guessesDone = guesses.done
+        val mythsDone = myths.done
+        val totalXp = insights.earnedXp + missions.earnedXp + guesses.earnedXp + myths.earnedXp
+        val maxXp = insights.maxXp + missions.maxXp + guesses.maxXp + myths.maxXp
 
         val playbooksDone = catalog.playbooks.count { getPlaybookProgress(it, progress).done }
         val (rank, nextRank, rankProgressPct) = resolveRankProgress(catalog.ranks, totalXp)

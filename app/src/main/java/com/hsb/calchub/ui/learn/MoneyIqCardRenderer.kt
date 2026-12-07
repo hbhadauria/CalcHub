@@ -28,6 +28,11 @@ object MoneyIqCardRenderer {
 
     private const val WIDTH = 1080f
     private const val HEIGHT = 600f
+    private const val HEX_WHITE = "#FFFFFF"
+    private const val HEX_AURORA_INK = "#F5F7FF"
+
+    private fun primaryTextColor(monochrome: Boolean): Int =
+        Color.parseColor(if (monochrome) HEX_WHITE else HEX_AURORA_INK)
 
     private fun categoryAccentColor(cat: LearnCategory, monochrome: Boolean): Int {
         if (monochrome) return Color.parseColor("#E5E5E5")
@@ -161,7 +166,7 @@ object MoneyIqCardRenderer {
         canvas.drawText("CALCHUB LEARN LAB · 100% OFFLINE CARD", 64f, 82f, eyebrowPaint)
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (monochrome) Color.parseColor("#FFFFFF") else Color.parseColor("#F5F7FF")
+            color = primaryTextColor(monochrome)
             textSize = 44f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
@@ -216,7 +221,7 @@ object MoneyIqCardRenderer {
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
         val valPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (monochrome) Color.parseColor("#FFFFFF") else Color.parseColor("#F5F7FF")
+            color = primaryTextColor(monochrome)
             textSize = 30f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
@@ -243,7 +248,7 @@ object MoneyIqCardRenderer {
             color = Color.argb(32, 255, 255, 255)
         }
         val pctPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (monochrome) Color.parseColor("#FFFFFF") else Color.parseColor("#F5F7FF")
+            color = primaryTextColor(monochrome)
             textSize = 20f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             textAlign = Paint.Align.CENTER

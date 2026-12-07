@@ -1,5 +1,6 @@
 package com.hsb.calchub.ui.screens
 
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -142,25 +143,7 @@ fun HomeScreen(
     }
 
     val filteredCalculators = remember(searchQuery, selectedCategory, resources) {
-        val q = searchQuery.trim()
-        allCalculators.filter { calc ->
-            val matchesCat = if (q.isNotEmpty()) {
-                true
-            } else {
-                when (selectedCategory) {
-                    null -> true
-                    CalculatorCategory.POPULAR -> calc.isPopular
-                    else -> calc.category == selectedCategory
-                }
-            }
-            val matchesQuery = q.isEmpty() ||
-                calc.name.contains(q, ignoreCase = true) ||
-                calc.subtitle.contains(q, ignoreCase = true) ||
-                calc.category.label(resources).contains(q, ignoreCase = true) ||
-                calc.formula.contains(q, ignoreCase = true) ||
-                calc.route.contains(q, ignoreCase = true)
-            matchesCat && matchesQuery
-        }
+        filterHomeCalculators(searchQuery, selectedCategory, resources)
     }
 
     val useTwoColumnAuroraGrid =
@@ -208,91 +191,26 @@ fun HomeScreen(
         }
 
         item(key = "category_orbs") {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
-            ) {
-                items(HOME_ORBS, key = { it.labelRes }) { orb ->
-                    val count = when (orb.category) {
-                        null -> allCalculators.size
-                        CalculatorCategory.POPULAR -> allCalculators.count { it.isPopular }
-                        else -> countsByCategory[orb.category] ?: 0
-                    }
-                    MorphingPolygonBadge(
-                        label = stringResource(orb.labelRes),
-                        icon = orb.icon,
-                        selected = selectedCategory == orb.category,
-                        shapeType = shapeTypeForCategory(orb.category),
-                        accentPalette = orb.palette,
-                        count = count,
-                        onClick = {
-                            selectedCategory = if (selectedCategory == orb.category) null else orb.category
-                        }
-                    )
+            HomeCategoryOrbsRow(
+                selectedCategory = selectedCategory,
+                countsByCategory = countsByCategory,
+                onSelectCategory = { cat ->
+                    selectedCategory = if (selectedCategory == cat) null else cat
                 }
-            }
+            )
         }
 
         item(key = "section_header") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (searchQuery.isNotBlank()) {
-                        stringResource(R.string.home_matching_results)
-                    } else {
-                        selectedCategory?.label() ?: stringResource(R.string.home_all_calculators)
-                    },
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = tokens.inkPrimary,
-                    modifier = Modifier.semantics { heading() }
-                )
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = tokens.surfaceContainer
-                ) {
-                    val toolsCountLabel = if (filteredCalculators.size > 40) {
-                        stringResource(R.string.home_count_40_plus)
-                    } else {
-                        filteredCalculators.size.toString()
-                    }
-                    Text(
-                        text = stringResource(R.string.home_tools_badge, toolsCountLabel),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = tokens.inkSecondary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-            }
+            HomeCatalogHeader(
+                searchQuery = searchQuery,
+                selectedCategory = selectedCategory,
+                resultCount = filteredCalculators.size
+            )
         }
 
         if (filteredCalculators.isEmpty()) {
             item(key = "empty_search") {
-                CalcHubCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.home_no_matching_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = tokens.inkPrimary
-                        )
-                        Text(
-                            text = stringResource(R.string.home_no_matching_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = tokens.inkSecondary
-                        )
-                    }
-                }
+                HomeEmptySearchCard()
             }
         } else if (useTwoColumnAuroraGrid) {
             items(
@@ -331,6 +249,126 @@ fun HomeScreen(
                     onClick = { navigateToCalculator(calc.route) }
                 )
             }
+        }
+    }
+}
+
+private fun filterHomeCalculators(
+    query: String,
+    selectedCategory: CalculatorCategory?,
+    resources: Resources
+): List<Calculator> {
+    val q = query.trim()
+    return allCalculators.filter { calc ->
+        val matchesCat = q.isNotEmpty() || when (selectedCategory) {
+            null -> true
+            CalculatorCategory.POPULAR -> calc.isPopular
+            else -> calc.category == selectedCategory
+        }
+        val matchesQuery = q.isEmpty() ||
+            calc.name.contains(q, ignoreCase = true) ||
+            calc.subtitle.contains(q, ignoreCase = true) ||
+            calc.category.label(resources).contains(q, ignoreCase = true) ||
+            calc.formula.contains(q, ignoreCase = true) ||
+            calc.route.contains(q, ignoreCase = true)
+        matchesCat && matchesQuery
+    }
+}
+
+@Composable
+private fun HomeCategoryOrbsRow(
+    selectedCategory: CalculatorCategory?,
+    countsByCategory: Map<CalculatorCategory, Int>,
+    onSelectCategory: (CalculatorCategory?) -> Unit
+) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
+    ) {
+        items(HOME_ORBS, key = { it.labelRes }) { orb ->
+            val count = when (orb.category) {
+                null -> allCalculators.size
+                CalculatorCategory.POPULAR -> allCalculators.count { it.isPopular }
+                else -> countsByCategory[orb.category] ?: 0
+            }
+            MorphingPolygonBadge(
+                label = stringResource(orb.labelRes),
+                icon = orb.icon,
+                selected = selectedCategory == orb.category,
+                shapeType = shapeTypeForCategory(orb.category),
+                accentPalette = orb.palette,
+                count = count,
+                onClick = { onSelectCategory(orb.category) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeCatalogHeader(
+    searchQuery: String,
+    selectedCategory: CalculatorCategory?,
+    resultCount: Int
+) {
+    val tokens = LocalCalcHubTokens.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = if (searchQuery.isNotBlank()) {
+                stringResource(R.string.home_matching_results)
+            } else {
+                selectedCategory?.label() ?: stringResource(R.string.home_all_calculators)
+            },
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = tokens.inkPrimary,
+            modifier = Modifier.semantics { heading() }
+        )
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = tokens.surfaceContainer
+        ) {
+            val toolsCountLabel = if (resultCount > 40) {
+                stringResource(R.string.home_count_40_plus)
+            } else {
+                resultCount.toString()
+            }
+            Text(
+                text = stringResource(R.string.home_tools_badge, toolsCountLabel),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = tokens.inkSecondary,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeEmptySearchCard() {
+    val tokens = LocalCalcHubTokens.current
+    CalcHubCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.home_no_matching_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = tokens.inkPrimary
+            )
+            Text(
+                text = stringResource(R.string.home_no_matching_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = tokens.inkSecondary
+            )
         }
     }
 }

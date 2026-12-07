@@ -173,33 +173,21 @@ fun LearnScreen(
                     playbooks = catalog.playbooks,
                     progress = progress,
                     onStepClick = { step ->
-                        when (step.kind) {
-                            PlaybookStepKind.INSIGHT -> {
-                                val insight = catalog.insights.firstOrNull { it.calcSlug == step.refId }
-                                if (insight != null) {
-                                    sessionStore.launchPreset(insight.calcSlug, insight.applyInputs)
-                                    progressRepo.markInsightCompleted(insight.calcSlug)
-                                }
-                                onCalculatorClick(LearnSlugMapper.slugToRoute(step.refId))
-                            }
-                            PlaybookStepKind.MISSION -> {
-                                val mission = catalog.missions.firstOrNull { it.id == step.refId }
-                                if (mission != null) {
-                                    sessionStore.launchMission(mission)
-                                    onCalculatorClick(LearnSlugMapper.slugToRoute(mission.calcSlug))
-                                }
-                            }
-                            PlaybookStepKind.GUESS -> {
-                                val idx = catalog.guesses.indexOfFirst { it.id == step.refId }
+                        handlePlaybookStep(
+                            step = step,
+                            catalog = catalog,
+                            sessionStore = sessionStore,
+                            progressRepo = progressRepo,
+                            onCalculatorClick = onCalculatorClick,
+                            onJumpToGuess = { idx ->
                                 if (idx >= 0) guessIndex = idx
                                 activeTab = LearnTab.GUESSES
-                            }
-                            PlaybookStepKind.MYTH -> {
-                                val idx = catalog.myths.indexOfFirst { it.id == step.refId }
+                            },
+                            onJumpToMyth = { idx ->
                                 if (idx >= 0) mythIndex = idx
                                 activeTab = LearnTab.MYTHS
                             }
-                        }
+                        )
                     }
                 )
 
@@ -252,46 +240,86 @@ fun LearnScreen(
     }
 
     if (showResetDialog) {
-        AlertDialog(
-            onDismissRequest = { showResetDialog = false },
-            containerColor = tokens.surfaceLowest,
-            title = {
-                Text(
-                    text = stringResource(R.string.learn_reset_dialog_title),
-                    color = tokens.inkPrimary
-                )
+        LearnResetProgressDialog(
+            onConfirm = {
+                progressRepo.resetProgress()
+                sessionStore.clearActiveMission()
+                showResetDialog = false
             },
-            text = {
-                Text(
-                    text = stringResource(R.string.learn_reset_dialog_body),
-                    color = tokens.inkSecondary
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        progressRepo.resetProgress()
-                        sessionStore.clearActiveMission()
-                        showResetDialog = false
-                    }
-                ) {
-                    Text(
-                        text = stringResource(R.string.learn_reset_confirm),
-                        color = tokens.lossInk,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) {
-                    Text(
-                        text = stringResource(R.string.action_cancel),
-                        color = tokens.inkSecondary
-                    )
-                }
-            }
+            onDismiss = { showResetDialog = false }
         )
     }
+}
+
+private fun handlePlaybookStep(
+    step: com.hsb.calchub.domain.learn.LearnPlaybookStep,
+    catalog: com.hsb.calchub.domain.learn.LearnCatalog,
+    sessionStore: com.hsb.calchub.data.learn.LearnSessionStore,
+    progressRepo: com.hsb.calchub.data.repository.LearnProgressRepository,
+    onCalculatorClick: (String) -> Unit,
+    onJumpToGuess: (Int) -> Unit,
+    onJumpToMyth: (Int) -> Unit
+) {
+    when (step.kind) {
+        PlaybookStepKind.INSIGHT -> {
+            val insight = catalog.insights.firstOrNull { it.calcSlug == step.refId }
+            if (insight != null) {
+                sessionStore.launchPreset(insight.calcSlug, insight.applyInputs)
+                progressRepo.markInsightCompleted(insight.calcSlug)
+            }
+            onCalculatorClick(LearnSlugMapper.slugToRoute(step.refId))
+        }
+        PlaybookStepKind.MISSION -> {
+            val mission = catalog.missions.firstOrNull { it.id == step.refId }
+            if (mission != null) {
+                sessionStore.launchMission(mission)
+                onCalculatorClick(LearnSlugMapper.slugToRoute(mission.calcSlug))
+            }
+        }
+        PlaybookStepKind.GUESS -> onJumpToGuess(catalog.guesses.indexOfFirst { it.id == step.refId })
+        PlaybookStepKind.MYTH -> onJumpToMyth(catalog.myths.indexOfFirst { it.id == step.refId })
+    }
+}
+
+@Composable
+private fun LearnResetProgressDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val tokens = LocalCalcHubTokens.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = tokens.surfaceLowest,
+        title = {
+            Text(
+                text = stringResource(R.string.learn_reset_dialog_title),
+                color = tokens.inkPrimary
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(R.string.learn_reset_dialog_body),
+                color = tokens.inkSecondary
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(
+                    text = stringResource(R.string.learn_reset_confirm),
+                    color = tokens.lossInk,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = stringResource(R.string.action_cancel),
+                    color = tokens.inkSecondary
+                )
+            }
+        }
+    )
 }
 
 @Composable
