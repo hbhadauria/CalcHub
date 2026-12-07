@@ -50,6 +50,8 @@ import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+private const val ROUTE_RETIREMENT = "retirement"
+
 /**
  * Interactive Retirement & FIRE planner featuring target corpus verdict, Age 18–85 timeline chart,
  * total contribution vs growth breakdown, and safe age invariant guards.
@@ -65,7 +67,7 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
     var inflationRate by rememberSaveable { mutableDoubleStateOf(6.0) }
     var expectedReturn by rememberSaveable { mutableDoubleStateOf(12.0) }
 
-    LearnPresetEffect(calculatorId = "retirement") { inputs ->
+    LearnPresetEffect(calculatorId = ROUTE_RETIREMENT) { inputs ->
         inputs["age"]?.let { currentAge = it.coerceIn(18.0, 60.0) }
         inputs["retireAge"]?.let { retirementAge = it.coerceIn((currentAge + 1.0).coerceAtMost(74.0), 75.0) }
         inputs["expense"]?.let { monthlyExpenses = it.coerceIn(10_000.0, 300_000.0) }
@@ -105,7 +107,7 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
     LaunchedEffect(safeCurrentAge, safeRetireAge, monthlyExpenses, compactCorpus, resources) {
         userDataRepository.updateLastUsed(
             RecentCalculation(
-                route = "retirement",
+                route = ROUTE_RETIREMENT,
                 calculatorName = resources.getString(R.string.retirement_recent_name),
                 paramsSummary = resources.getString(
                     R.string.retirement_recent_params,
@@ -126,7 +128,7 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
         userDataRepository.saveScenario(
             SavedScenario(
                 id = "fire_${System.currentTimeMillis()}",
-                route = "retirement",
+                route = ROUTE_RETIREMENT,
                 title = resources.getString(R.string.retirement_vault_title, safeRetireAge.roundToInt()),
                 summary = resources.getString(R.string.retirement_vault_summary, inrFormat.format(monthlyExpenses)),
                 resultFormatted = compactCorpus
@@ -140,7 +142,7 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
     CalculatorScrollScaffold(
         title = stringResource(R.string.retirement_title),
         onBackClick = onBackClick,
-        calculatorId = "retirement",
+        calculatorId = ROUTE_RETIREMENT,
         onSaveScenario = saveToVault,
         verticalSpacing = 14.dp,
         bottomSpacerHeight = 24.dp

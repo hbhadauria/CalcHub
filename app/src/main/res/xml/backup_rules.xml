@@ -3,4 +3,5 @@
     <include domain="sharedpref" path="calc_favorites.xml" />
     <include domain="sharedpref" path="calc_theme_prefs.xml" />
     <include domain="sharedpref" path="calc_user_data.xml" />
+    <include domain="sharedpref" path="calc_learn_progress.xml" />
 </full-backup-content>

@@ -48,6 +48,8 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
 
+private const val ROUTE_HOME_LOAN_EMI = "home_loan_emi"
+
 private enum class HomeLoanPlanMode(@StringRes val labelRes: Int) {
     STANDARD(R.string.home_loan_mode_standard),
     EXTRA_EMI(R.string.home_loan_mode_extra)
@@ -67,7 +69,7 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
     var interestRate by rememberSaveable { mutableDoubleStateOf(8.5) }
     var tenureYears by rememberSaveable { mutableDoubleStateOf(20.0) }
 
-    LearnPresetEffect(calculatorId = "home_loan_emi") { inputs ->
+    LearnPresetEffect(calculatorId = ROUTE_HOME_LOAN_EMI) { inputs ->
         mode = HomeLoanPlanMode.STANDARD
         inputs["principal"]?.let { loanAmount = it.coerceIn(100_000.0, 100_000_000.0) }
         inputs["rate"]?.let { interestRate = it.coerceIn(1.0, 30.0) }
@@ -100,7 +102,7 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
     LaunchedEffect(loanAmount, interestRate, yearsInt, emi, resources) {
         userDataRepository.updateLastUsed(
             RecentCalculation(
-                route = "home_loan_emi",
+                route = ROUTE_HOME_LOAN_EMI,
                 calculatorName = resources.getString(R.string.home_loan_title),
                 paramsSummary = resources.getString(
                     R.string.emi_recent_params,
@@ -121,7 +123,7 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
         userDataRepository.saveScenario(
             SavedScenario(
                 id = "home_loan_${System.currentTimeMillis()}",
-                route = "home_loan_emi",
+                route = ROUTE_HOME_LOAN_EMI,
                 title = resources.getString(R.string.home_loan_vault_title, compactLoan),
                 summary = resources.getString(
                     R.string.emi_vault_summary,
@@ -139,7 +141,7 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
     CalculatorScrollScaffold(
         title = stringResource(R.string.home_loan_title),
         onBackClick = onBackClick,
-        calculatorId = "home_loan_emi",
+        calculatorId = ROUTE_HOME_LOAN_EMI,
         onSaveScenario = saveToVault,
         verticalSpacing = 14.dp,
         bottomSpacerHeight = 24.dp,

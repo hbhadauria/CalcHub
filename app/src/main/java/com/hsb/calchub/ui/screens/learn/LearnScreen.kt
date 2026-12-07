@@ -2,7 +2,6 @@ package com.hsb.calchub.ui.screens.learn
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,7 +65,6 @@ import com.hsb.calchub.di.LocalAppContainer
 import com.hsb.calchub.domain.learn.CategoryMastery
 import com.hsb.calchub.domain.learn.LearnCategory
 import com.hsb.calchub.domain.learn.LearnEngine
-import com.hsb.calchub.domain.learn.LearnProgress
 import com.hsb.calchub.domain.learn.LearnSlugMapper
 import com.hsb.calchub.domain.learn.LearnSummary
 import com.hsb.calchub.domain.learn.LearnTab

@@ -52,6 +52,8 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
 
+private const val ROUTE_STEP_UP_SIP = "step_up_sip"
+
 private enum class StepUpSipMode(@StringRes val labelRes: Int) {
     STEP_UP(R.string.step_up_mode_step_up),
     REGULAR(R.string.step_up_mode_regular)
@@ -74,7 +76,7 @@ fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
     var adjustForInflation by rememberSaveable { mutableStateOf(false) }
     var inflationRate by rememberSaveable { mutableDoubleStateOf(6.0) }
 
-    LearnPresetEffect(calculatorId = "step_up_sip") { inputs ->
+    LearnPresetEffect(calculatorId = ROUTE_STEP_UP_SIP) { inputs ->
         mode = StepUpSipMode.STEP_UP
         inputs["monthly"]?.let { monthlyInvestment = it.coerceIn(500.0, 100_000.0) }
         inputs["stepUp"]?.let { annualStepUpPct = it.coerceIn(0.0, 30.0) }
@@ -124,7 +126,7 @@ fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
     LaunchedEffect(monthlyInvestment, annualStepUpPct, expectedReturnRate, yearsInt, compactTotal, resources) {
         userDataRepository.updateLastUsed(
             RecentCalculation(
-                route = "step_up_sip",
+                route = ROUTE_STEP_UP_SIP,
                 calculatorName = resources.getString(R.string.step_up_recent_name),
                 paramsSummary = resources.getString(
                     R.string.step_up_recent_params,
@@ -145,7 +147,7 @@ fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
         userDataRepository.saveScenario(
             SavedScenario(
                 id = "step_up_sip_${System.currentTimeMillis()}",
-                route = "step_up_sip",
+                route = ROUTE_STEP_UP_SIP,
                 title = resources.getString(R.string.step_up_vault_title, annualStepUpPct.roundToInt()),
                 summary = resources.getString(
                     R.string.step_up_vault_summary,
@@ -164,7 +166,7 @@ fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
     CalculatorScrollScaffold(
         title = stringResource(R.string.step_up_title),
         onBackClick = onBackClick,
-        calculatorId = "step_up_sip",
+        calculatorId = ROUTE_STEP_UP_SIP,
         onSaveScenario = saveToVault,
         learnMetrics = stepUpProj.totalValue to stepUpProj.estimatedReturns,
         verticalSpacing = 14.dp,
