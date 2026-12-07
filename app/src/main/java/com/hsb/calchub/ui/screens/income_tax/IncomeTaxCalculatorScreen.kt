@@ -51,6 +51,8 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
 
+private const val ROUTE_INCOME_TAX = "income_tax"
+
 private enum class TaxRegimeTab(@StringRes val labelRes: Int) {
     NEW_FY26(R.string.tax_mode_new),
     OLD_REGIME(R.string.tax_mode_old)
@@ -69,7 +71,7 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
     var annualIncome by rememberSaveable { mutableDoubleStateOf(1_800_000.0) }
     var deductions by rememberSaveable { mutableDoubleStateOf(250_000.0) }
 
-    LearnPresetEffect(calculatorId = "income_tax") { inputs ->
+    LearnPresetEffect(calculatorId = ROUTE_INCOME_TAX) { inputs ->
         inputs["income"]?.let { annualIncome = it.coerceIn(300_000.0, 10_000_000.0) }
         inputs["deductions"]?.let {
             deductions = it.coerceIn(0.0, 2_000_000.0)
@@ -100,7 +102,7 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
         val regimeLabel = resources.getString(selectedRegime.labelRes)
         userDataRepository.updateLastUsed(
             RecentCalculation(
-                route = "income_tax",
+                route = ROUTE_INCOME_TAX,
                 calculatorName = resources.getString(R.string.tax_title),
                 paramsSummary = resources.getString(R.string.tax_recent_params, compactIncome, regimeLabel),
                 formattedValue = compactTax,
@@ -121,7 +123,7 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
         userDataRepository.saveScenario(
             SavedScenario(
                 id = "tax_${System.currentTimeMillis()}",
-                route = "income_tax",
+                route = ROUTE_INCOME_TAX,
                 title = resources.getString(R.string.tax_vault_title, compactIncome),
                 summary = resources.getString(
                     R.string.tax_vault_summary,
@@ -139,7 +141,7 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
     CalculatorScrollScaffold(
         title = stringResource(R.string.tax_title),
         onBackClick = onBackClick,
-        calculatorId = "income_tax",
+        calculatorId = ROUTE_INCOME_TAX,
         onSaveScenario = saveToVault,
         verticalSpacing = 14.dp,
         bottomSpacerHeight = 24.dp,

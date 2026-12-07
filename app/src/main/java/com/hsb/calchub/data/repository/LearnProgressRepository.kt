@@ -116,7 +116,7 @@ class LearnProgressRepository(context: Context) {
                             id,
                             JSONObject().apply {
                                 put("choiceId", rec.choiceId)
-                                put("correct", rec.correct)
+                                put(KEY_CORRECT, rec.correct)
                             }
                         )
                     }
@@ -160,8 +160,8 @@ class LearnProgressRepository(context: Context) {
             val id = keys.next()
             val item = obj.optJSONObject(id) ?: continue
             val choiceId = item.optString("choiceId", "")
-            if (choiceId.isNotBlank() && item.has("correct")) {
-                out[id] = LearnMythRecord(choiceId = choiceId, correct = item.optBoolean("correct"))
+            if (choiceId.isNotBlank() && item.has(KEY_CORRECT)) {
+                out[id] = LearnMythRecord(choiceId = choiceId, correct = item.optBoolean(KEY_CORRECT))
             }
         }
         return out
@@ -191,5 +191,6 @@ class LearnProgressRepository(context: Context) {
     companion object {
         const val PREFS_NAME = "calc_learn_progress"
         private const val KEY_PROGRESS_JSON = "learn_progress_v1"
+        private const val KEY_CORRECT = "correct"
     }
 }

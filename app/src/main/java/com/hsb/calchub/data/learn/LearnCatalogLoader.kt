@@ -32,6 +32,10 @@ import org.json.JSONObject
 object LearnCatalogLoader {
 
     private const val ASSET_NAME = "learn.json"
+    private const val KEY_TITLE = "title"
+    private const val KEY_LABEL = "label"
+    private const val KEY_CATEGORY = "category"
+    private const val KEY_CALC_SLUG = "calcSlug"
 
     fun loadFromAssets(context: Context): LearnCatalog = runCatching {
         val raw = context.assets.open(ASSET_NAME).bufferedReader().use { it.readText() }
@@ -55,7 +59,7 @@ object LearnCatalogLoader {
     private fun parseRanks(arr: JSONArray?): List<LearnRank> = mapObjects(arr) { obj ->
         LearnRank(
             id = obj.getString("id"),
-            title = obj.getString("title"),
+            title = obj.getString(KEY_TITLE),
             minXp = obj.optInt("minXp", 0),
             tagline = obj.optString("tagline")
         )
@@ -65,7 +69,7 @@ object LearnCatalogLoader {
         val rule = obj.getJSONObject("rule")
         LearnMedal(
             id = obj.getString("id"),
-            title = obj.getString("title"),
+            title = obj.getString(KEY_TITLE),
             description = obj.optString("description"),
             kind = LearnMedalKind.fromId(rule.optString("kind")),
             threshold = rule.optInt("threshold", 1)
@@ -77,13 +81,13 @@ object LearnCatalogLoader {
             LearnPlaybookStep(
                 kind = PlaybookStepKind.fromId(st.getString("kind")),
                 refId = st.getString("refId"),
-                label = st.getString("label")
+                label = st.getString(KEY_LABEL)
             )
         }
         val tips = mapStrings(obj.optJSONArray("cheatSheet"))
         LearnPlaybook(
             id = obj.getString("id"),
-            title = obj.getString("title"),
+            title = obj.getString(KEY_TITLE),
             subtitle = obj.optString("subtitle"),
             accentCategory = LearnCategory.fromId(obj.optString("accentCategory")),
             estimatedMins = obj.optInt("estimatedMins", 3),
@@ -96,15 +100,15 @@ object LearnCatalogLoader {
         val sliderObj = obj.getJSONObject("slider")
         val snapPills = mapObjects(sliderObj.optJSONArray("snapPills")) { pill ->
             LearnGuessSnapPill(
-                label = pill.getString("label"),
+                label = pill.getString(KEY_LABEL),
                 value = pill.getDouble("value")
             )
         }
         LearnGuess(
             id = obj.getString("id"),
-            category = LearnCategory.fromId(obj.optString("category")),
-            calcSlug = obj.getString("calcSlug"),
-            title = obj.getString("title"),
+            category = LearnCategory.fromId(obj.optString(KEY_CATEGORY)),
+            calcSlug = obj.getString(KEY_CALC_SLUG),
+            title = obj.getString(KEY_TITLE),
             prompt = obj.getString("prompt"),
             metric = LearnMetricKey.fromId(obj.optString("metric")),
             unit = GuessUnit.fromId(obj.optString("unit")),
@@ -128,14 +132,14 @@ object LearnCatalogLoader {
         val choices = mapObjects(obj.optJSONArray("choices")) { ch ->
             LearnMythChoice(
                 id = ch.getString("id"),
-                label = ch.getString("label"),
+                label = ch.getString(KEY_LABEL),
                 sublabel = ch.optString("sublabel")
             )
         }
         LearnMyth(
             id = obj.getString("id"),
-            category = LearnCategory.fromId(obj.optString("category")),
-            calcSlug = obj.getString("calcSlug"),
+            category = LearnCategory.fromId(obj.optString(KEY_CATEGORY)),
+            calcSlug = obj.getString(KEY_CALC_SLUG),
             format = MythFormat.fromId(obj.optString("format")),
             hook = obj.getString("hook"),
             choices = choices,
@@ -152,9 +156,9 @@ object LearnCatalogLoader {
         val hintObj = obj.getJSONObject("hint")
         LearnMission(
             id = obj.getString("id"),
-            category = LearnCategory.fromId(obj.optString("category")),
-            calcSlug = obj.getString("calcSlug"),
-            title = obj.getString("title"),
+            category = LearnCategory.fromId(obj.optString(KEY_CATEGORY)),
+            calcSlug = obj.getString(KEY_CALC_SLUG),
+            title = obj.getString(KEY_TITLE),
             story = obj.optString("story"),
             goalLabel = obj.optString("goalLabel"),
             startInputs = parseNumberMap(obj.optJSONObject("startInputs")),
@@ -165,7 +169,7 @@ object LearnCatalogLoader {
                 value = targetObj.getDouble("value")
             ),
             hint = LearnMissionHint(
-                label = hintObj.optString("label"),
+                label = hintObj.optString(KEY_LABEL),
                 applyInputs = parseNumberMap(hintObj.optJSONObject("applyInputs"))
             ),
             takeaway = obj.optString("takeaway"),
@@ -176,8 +180,8 @@ object LearnCatalogLoader {
     private fun parseInsights(arr: JSONArray?): List<LearnInsight> = mapObjects(arr) { obj ->
         LearnInsight(
             id = obj.getString("id"),
-            calcSlug = obj.getString("calcSlug"),
-            category = LearnCategory.fromId(obj.optString("category")),
+            calcSlug = obj.getString(KEY_CALC_SLUG),
+            category = LearnCategory.fromId(obj.optString(KEY_CATEGORY)),
             prompt = obj.optString("prompt"),
             actionLabel = obj.optString("actionLabel"),
             applyInputs = parseNumberMap(obj.optJSONObject("applyInputs")),
