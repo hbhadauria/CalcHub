@@ -23,6 +23,7 @@ import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.DonutChartData
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StandardDonutCard
 import com.hsb.calchub.ui.components.rememberInrFormat
@@ -37,6 +38,12 @@ fun CreditCardEmiCalculatorScreen(onBackClick: () -> Unit) {
     var annualRate by rememberSaveable { mutableDoubleStateOf(36.0) }
     var monthlyPayment by rememberSaveable { mutableDoubleStateOf(10_000.0) }
 
+    LearnPresetEffect(calculatorId = "credit_card_emi") { inputs ->
+        inputs["balance"]?.let { balance = it.coerceIn(5_000.0, 2_000_000.0) }
+        inputs["rate"]?.let { annualRate = it.coerceIn(12.0, 48.0) }
+        inputs["payment"]?.let { monthlyPayment = it.coerceIn(1_000.0, 200_000.0) }
+    }
+
     val result = remember(balance, annualRate, monthlyPayment) {
         CalculatorLogic.calculateCreditCardPayoff(balance, annualRate, monthlyPayment)
     }
@@ -45,7 +52,8 @@ fun CreditCardEmiCalculatorScreen(onBackClick: () -> Unit) {
     CalculatorScrollScaffold(
         title = stringResource(R.string.cc_title),
         onBackClick = onBackClick,
-        calculatorId = "credit_card_emi"
+        calculatorId = "credit_card_emi",
+        learnMetrics = result.interestSaved to 0.0
     ) {
         val tokens = LocalCalcHubTokens.current
         CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {

@@ -41,6 +41,7 @@ import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.FireTimelineChart
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.OdometerText
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.formatCompactINR
@@ -63,6 +64,14 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
     var monthlyExpenses by rememberSaveable { mutableDoubleStateOf(60_000.0) }
     var inflationRate by rememberSaveable { mutableDoubleStateOf(6.0) }
     var expectedReturn by rememberSaveable { mutableDoubleStateOf(12.0) }
+
+    LearnPresetEffect(calculatorId = "retirement") { inputs ->
+        inputs["age"]?.let { currentAge = it.coerceIn(18.0, 60.0) }
+        inputs["retireAge"]?.let { retirementAge = it.coerceIn((currentAge + 1.0).coerceAtMost(74.0), 75.0) }
+        inputs["expense"]?.let { monthlyExpenses = it.coerceIn(10_000.0, 300_000.0) }
+        inputs["inflation"]?.let { inflationRate = it.coerceIn(3.0, 12.0) }
+        inputs["rate"]?.let { expectedReturn = it.coerceIn(6.0, 18.0) }
+    }
 
     val safeCurrentAge = currentAge.coerceIn(18.0, 69.0)
     val safeRetireAge = retirementAge.coerceIn(safeCurrentAge + 1.0, 75.0)

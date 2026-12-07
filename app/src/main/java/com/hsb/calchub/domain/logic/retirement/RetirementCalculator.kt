@@ -1,5 +1,6 @@
 package com.hsb.calchub.domain.logic.retirement
 
+import com.hsb.calchub.domain.logic.FinancialMathHelpers
 import kotlin.math.pow
 
 /**
@@ -29,7 +30,7 @@ object RetirementCalculator {
     ): Triple<Double, Double, Double> {
         if (!currentAge.isFinite() || !retirementAge.isFinite() || !monthlyExpenses.isFinite() ||
             !inflationRate.isFinite() || !expectedReturn.isFinite() ||
-            retirementAge <= currentAge || monthlyExpenses <= 0.0 ||
+            currentAge < 0.0 || retirementAge <= currentAge || monthlyExpenses <= 0.0 ||
             inflationRate < 0.0 || expectedReturn < 0.0
         ) {
             return Triple(0.0, 0.0, 0.0)
@@ -39,13 +40,22 @@ object RetirementCalculator {
         val futureMonthlyExpenses = monthlyExpenses * (1.0 + inflationRate / 100.0).pow(yearsToRetirement)
         val futureAnnualExpenses = futureMonthlyExpenses * 12.0
         val corpusNeeded = futureAnnualExpenses * yearsInRetirement
+        if (!futureAnnualExpenses.isFinite() || !corpusNeeded.isFinite()) {
+            return Triple(0.0, 0.0, 0.0)
+        }
         val n = yearsToRetirement * 12.0
+        if (!n.isFinite() || n <= 0.0) return Triple(0.0, 0.0, 0.0)
         val monthlySIP = if (expectedReturn == 0.0) {
             corpusNeeded / n
         } else {
             val i = expectedReturn / 12.0 / 100.0
-            corpusNeeded / (((1.0 + i).pow(n) - 1.0) / i * (1.0 + i))
+            val factor = FinancialMathHelpers.annuityDueFactor(i, n)
+            when {
+                !factor.isFinite() -> 0.0
+                factor > 0.0 -> corpusNeeded / factor
+                else -> corpusNeeded / n
+            }
         }
-        return Triple(monthlySIP, corpusNeeded, futureAnnualExpenses)
+        return Triple(FinancialMathHelpers.safeFinite(monthlySIP), corpusNeeded, futureAnnualExpenses)
     }
 }

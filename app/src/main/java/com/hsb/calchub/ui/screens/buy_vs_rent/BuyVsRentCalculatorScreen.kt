@@ -26,6 +26,7 @@ import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.FinanceTermTooltip
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StarterPreset
 import com.hsb.calchub.ui.components.StarterPresetChips
@@ -48,6 +49,15 @@ fun BuyVsRentCalculatorScreen(onBackClick: () -> Unit) {
     var rentEscalationPct by rememberSaveable { mutableDoubleStateOf(6.0) }
     var propertyAppreciationPct by rememberSaveable { mutableDoubleStateOf(6.0) }
     var sipReturnPct by rememberSaveable { mutableDoubleStateOf(12.0) }
+
+    LearnPresetEffect(calculatorId = "buy_vs_rent") { inputs ->
+        inputs["price"]?.let { propertyPrice = it.coerceIn(2_000_000.0, 50_000_000.0) }
+        inputs["rent"]?.let { monthlyRent = it.coerceIn(5_000.0, 250_000.0) }
+        inputs["loanRate"]?.let { loanRatePct = it.coerceIn(6.0, 15.0) }
+        inputs["appreciation"]?.let { propertyAppreciationPct = it.coerceIn(0.0, 15.0) }
+        inputs["sipRate"]?.let { sipReturnPct = it.coerceIn(4.0, 20.0) }
+        inputs["years"]?.let { tenureYears = it.coerceIn(5.0, 30.0) }
+    }
 
     val result = remember(
         propertyPrice,

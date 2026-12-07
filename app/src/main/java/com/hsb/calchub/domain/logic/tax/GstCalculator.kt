@@ -21,9 +21,6 @@ object GstCalculator {
             return Triple(0.0, 0.0, 0.0)
         }
         val divisor = 1.0 + gstRate / 100.0
-        if (divisor <= 0.0) {
-            return Triple(0.0, 0.0, 0.0)
-        }
         return if (isInclusive) {
             val baseAmount = amount / divisor
             val gstAmount = amount - baseAmount

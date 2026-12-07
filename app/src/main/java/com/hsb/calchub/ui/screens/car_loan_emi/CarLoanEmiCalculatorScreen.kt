@@ -11,5 +11,5 @@ import com.hsb.calchub.ui.screens.emi.EmiCalculatorScreen
  */
 @Composable
 fun CarLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
-    EmiCalculatorScreen(onBackClick)
+    EmiCalculatorScreen(onBackClick = onBackClick, calculatorId = "car_loan_emi")
 }

@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.StandardInvestmentCalculatorLayout
 
 /**
@@ -21,6 +22,13 @@ fun CompoundInterestCalculatorScreen(onBackClick: () -> Unit) {
     var rate by rememberSaveable { mutableDoubleStateOf(8.0) }
     var timeYears by rememberSaveable { mutableDoubleStateOf(5.0) }
     var compoundingFrequency by rememberSaveable { mutableDoubleStateOf(4.0) }
+
+    LearnPresetEffect(calculatorId = "compound_interest") { inputs ->
+        inputs["principal"]?.let { principal = it.coerceIn(1_000.0, 10_000_000.0) }
+        inputs["rate"]?.let { rate = it.coerceIn(1.0, 30.0) }
+        inputs["years"]?.let { timeYears = it.coerceIn(1.0, 30.0) }
+        inputs["freq"]?.let { compoundingFrequency = it.coerceIn(1.0, 12.0) }
+    }
     val results = remember(principal, rate, timeYears, compoundingFrequency) {
         CalculatorLogic.calculateCompoundInterest(principal, rate, timeYears, compoundingFrequency.toInt())
     }

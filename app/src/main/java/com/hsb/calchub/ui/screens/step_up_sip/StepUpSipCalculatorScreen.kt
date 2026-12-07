@@ -38,6 +38,7 @@ import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.InflationAdjustedSummaryCard
 import com.hsb.calchub.ui.components.InflationAdjustmentControl
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultCard
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.SegmentedPillGroup
@@ -72,6 +73,14 @@ fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
     var timePeriodYears by rememberSaveable { mutableDoubleStateOf(15.0) }
     var adjustForInflation by rememberSaveable { mutableStateOf(false) }
     var inflationRate by rememberSaveable { mutableDoubleStateOf(6.0) }
+
+    LearnPresetEffect(calculatorId = "step_up_sip") { inputs ->
+        mode = StepUpSipMode.STEP_UP
+        inputs["monthly"]?.let { monthlyInvestment = it.coerceIn(500.0, 100_000.0) }
+        inputs["stepUp"]?.let { annualStepUpPct = it.coerceIn(0.0, 30.0) }
+        inputs["rate"]?.let { expectedReturnRate = it.coerceIn(1.0, 30.0) }
+        inputs["years"]?.let { timePeriodYears = it.coerceIn(1.0, 40.0) }
+    }
 
     val yearsInt = timePeriodYears.roundToInt().coerceAtLeast(1)
     val stepUpProj = remember(monthlyInvestment, annualStepUpPct, expectedReturnRate, yearsInt) {
@@ -157,6 +166,7 @@ fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
         onBackClick = onBackClick,
         calculatorId = "step_up_sip",
         onSaveScenario = saveToVault,
+        learnMetrics = stepUpProj.totalValue to stepUpProj.estimatedReturns,
         verticalSpacing = 14.dp,
         bottomSpacerHeight = 24.dp
     ) {
@@ -181,8 +191,7 @@ fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
                 stringResource(R.string.step_up_primary_regular)
             },
             investedLabel = stringResource(R.string.label_total_invested),
-            returnsLabel = stringResource(R.string.label_est_returns),
-            onSaveScenario = saveToVault
+            returnsLabel = stringResource(R.string.label_est_returns)
         )
 
         if (adjustForInflation) {

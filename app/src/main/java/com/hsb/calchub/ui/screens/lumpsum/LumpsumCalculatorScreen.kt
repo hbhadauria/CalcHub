@@ -20,6 +20,7 @@ import com.hsb.calchub.ui.components.InflationAdjustedSummaryCard
 import com.hsb.calchub.ui.components.InflationAdjustmentControl
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultCard
 import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 
@@ -29,12 +30,21 @@ import com.hsb.calchub.ui.theme.LocalCalcHubTokens
  * and breakdown chart below.
  */
 @Composable
-fun LumpsumCalculatorScreen(onBackClick: () -> Unit) {
+fun LumpsumCalculatorScreen(
+    onBackClick: () -> Unit,
+    calculatorId: String = "lumpsum"
+) {
     var totalInvestment by rememberSaveable { mutableDoubleStateOf(100000.0) }
     var expectedReturnRate by rememberSaveable { mutableDoubleStateOf(12.0) }
     var timePeriodYears by rememberSaveable { mutableDoubleStateOf(10.0) }
     var adjustForInflation by rememberSaveable { mutableStateOf(false) }
     var inflationRate by rememberSaveable { mutableDoubleStateOf(6.0) }
+
+    LearnPresetEffect(calculatorId = calculatorId) { inputs ->
+        inputs["principal"]?.let { totalInvestment = it.coerceIn(1_000.0, 10_000_000.0) }
+        inputs["rate"]?.let { expectedReturnRate = it.coerceIn(1.0, 30.0) }
+        inputs["years"]?.let { timePeriodYears = it.coerceIn(1.0, 40.0) }
+    }
 
     val results = remember(totalInvestment, expectedReturnRate, timePeriodYears) {
         CalculatorLogic.calculateLumpsum(totalInvestment, expectedReturnRate, timePeriodYears)
@@ -50,7 +60,7 @@ fun LumpsumCalculatorScreen(onBackClick: () -> Unit) {
     CalculatorScrollScaffold(
         title = stringResource(R.string.lumpsum_title),
         onBackClick = onBackClick,
-        calculatorId = "lumpsum"
+        calculatorId = calculatorId
     ) {
         val tokens = LocalCalcHubTokens.current
         ResultCard(

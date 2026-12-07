@@ -1,0 +1,179 @@
+name: "Reusable: Bump Version"
+run-name: "Reusable: Bump Version by @${{ github.actor }}"
+
+# Updates version.properties (and promotes CHANGELOG.md if version_name increases).
+# Called by release.yml ("Release 2: Play Store Release Pipeline") or run standalone on main.
+# Note: Google Play requires strictly increasing VERSION_CODE for every new build;
+# set bump_version_code to 'no' when retrying a failed upload during an outage or when already bumped.
+on:
+  workflow_call:
+    inputs:
+      bump_version_code:
+        description: 'Increment VERSION_CODE (+1)? ("yes" or "no")'
+        required: true
+        type: string
+      version_name:
+        description: 'Optional override for VERSION_NAME (e.g. 3.2.0). Leave empty to keep current.'
+        required: false
+        default: ''
+        type: string
+    outputs:
+      version_code:
+        description: 'Resulting VERSION_CODE'
+        value: ${{ jobs.bump-version.outputs.version_code }}
+      version_name:
+        description: 'Resulting VERSION_NAME'
+        value: ${{ jobs.bump-version.outputs.version_name }}
+  workflow_dispatch:
+    inputs:
+      bump_version_code:
+        description: 'Increment VERSION_CODE (+1)? Required for each new Play Store build; choose "no" only when retrying.'
+        required: true
+        default: 'yes'
+        type: choice
+        options:
+          - 'yes'
+          - 'no'
+      version_name:
+        description: 'Optional override for VERSION_NAME (e.g. 3.2.0). Leave empty to keep current.'
+        required: false
+        default: ''
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: bump-version
+  cancel-in-progress: false
+
+jobs:
+  bump-version:
+    name: Bump Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      version_code: ${{ steps.bump.outputs.version_code }}
+      version_name: ${{ steps.bump.outputs.version_name }}
+    steps:
+      - name: Enforce main branch execution
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Bump Version can only run from refs/heads/main (got $GITHUB_REF)."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Update version.properties & CHANGELOG.md
+        id: bump
+        env:
+          INPUT_BUMP_VERSION_CODE: ${{ inputs.bump_version_code }}
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          case "$INPUT_BUMP_VERSION_CODE" in
+            yes|no) ;;
+            *)
+              echo "::error::Invalid bump_version_code value: $INPUT_BUMP_VERSION_CODE (expected yes or no)"
+              exit 1
+              ;;
+          esac
+
+          FILE="version.properties"
+          if [ -f "$FILE" ]; then
+            while IFS='=' read -r key value || [ -n "$key" ]; do
+              [ -n "$key" ] || continue
+              value=${value%$'\r'}
+              export "$key=$value"
+            done < "$FILE"
+          else
+            echo "::error::version.properties not found!"
+            exit 1
+          fi
+
+          if [ -z "${VERSION_CODE:-}" ] || [ -z "${VERSION_NAME:-}" ]; then
+            echo "::error::VERSION_CODE or VERSION_NAME missing in version.properties!"
+            exit 1
+          fi
+
+          if [ "$INPUT_BUMP_VERSION_CODE" = "yes" ]; then
+            NEW_CODE=$((VERSION_CODE + 1))
+          else
+            NEW_CODE="$VERSION_CODE"
+          fi
+
+          SEMVER_RE='^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$'
+          if [ -n "$INPUT_VERSION_NAME" ]; then
+            if [[ ! "$INPUT_VERSION_NAME" =~ $SEMVER_RE ]]; then
+              echo "::error::Invalid version_name format: $INPUT_VERSION_NAME"
+              exit 1
+            fi
+            NEW_NAME="$INPUT_VERSION_NAME"
+          else
+            NEW_NAME="$VERSION_NAME"
+          fi
+
+          printf 'VERSION_CODE=%s\nVERSION_NAME=%s\n' "$NEW_CODE" "$NEW_NAME" > "$FILE"
+
+          # Promote [Unreleased] in CHANGELOG.md when version_name increases while keeping an empty Unreleased header
+          if [ -n "$INPUT_VERSION_NAME" ] && [ "$NEW_NAME" != "$VERSION_NAME" ] && [ "$(printf '%s\n%s\n' "$VERSION_NAME" "$NEW_NAME" | sort -V | tail -n 1)" = "$NEW_NAME" ] && [ -f "CHANGELOG.md" ] && ! grep -qF "## [$NEW_NAME]" CHANGELOG.md; then
+            UNRELEASED_NOTES=$(awk '
+              /^## \[Unreleased\][[:space:]]*$/ { flag=1; next }
+              /^## \[/ { flag=0 }
+              /^---$/ { flag=0 }
+              flag { print }
+            ' CHANGELOG.md)
+            if [ -n "$(printf '%s' "$UNRELEASED_NOTES" | tr -d '[:space:]')" ]; then
+              RELEASE_DATE=$(date -u +%Y-%m-%d)
+              awk -v header="## [$NEW_NAME] - $RELEASE_DATE" '
+                !replaced && /^## \[Unreleased\][[:space:]]*$/ {
+                  print "## [Unreleased]"
+                  print ""
+                  print header
+                  replaced=1
+                  next
+                }
+                { print }
+              ' CHANGELOG.md > CHANGELOG.md.tmp && mv CHANGELOG.md.tmp CHANGELOG.md
+              echo "Updated CHANGELOG.md: promoted [Unreleased] to [$NEW_NAME] - $RELEASE_DATE"
+            fi
+          fi
+
+          {
+            echo "version_code=$NEW_CODE"
+            echo "version_name=$NEW_NAME"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Version result: $VERSION_NAME ($VERSION_CODE) -> $NEW_NAME ($NEW_CODE)"
+          {
+            echo "### Release Build Metadata"
+            echo "- **Version**: \`$NEW_NAME\`"
+            echo "- **Build Number (\`VERSION_CODE\`)**: \`$VERSION_CODE\` -> \`$NEW_CODE\`"
+            echo "- **Auto-incremented**: \`$INPUT_BUMP_VERSION_CODE\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit & Push Version Bump
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR_LOGIN: ${{ github.actor }}
+          ACTOR_ID: ${{ github.actor_id }}
+          NEW_NAME: ${{ steps.bump.outputs.version_name }}
+          NEW_CODE: ${{ steps.bump.outputs.version_code }}
+        run: |
+          git add version.properties CHANGELOG.md
+          if git diff --cached --quiet; then
+            echo "No version or changelog changes to commit (keeping $NEW_NAME build $NEW_CODE)."
+            exit 0
+          fi
+
+          ACTOR_NAME=$(gh api "users/$ACTOR_LOGIN" --jq '.name // .login' 2>/dev/null || printf '%s' "$ACTOR_LOGIN")
+          git config user.name "$ACTOR_NAME"
+          git config user.email "${ACTOR_ID}+${ACTOR_LOGIN}@users.noreply.github.com"
+          git commit -m "ci: bump version to $NEW_NAME ($NEW_CODE) [skip ci]"
+
+          AUTH_B64=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH_B64" push origin HEAD:main

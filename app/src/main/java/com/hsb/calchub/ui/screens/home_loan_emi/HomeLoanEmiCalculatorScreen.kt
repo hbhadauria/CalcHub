@@ -35,6 +35,7 @@ import com.hsb.calchub.di.LocalAppContainer
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.domain.logic.loan.LoanScheduleCalculator
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.LoanAmortizationChart
 import com.hsb.calchub.ui.components.SegmentedPillGroup
 import com.hsb.calchub.ui.components.formatCompactINR
@@ -65,6 +66,13 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
     var loanAmount by rememberSaveable { mutableDoubleStateOf(5_000_000.0) }
     var interestRate by rememberSaveable { mutableDoubleStateOf(8.5) }
     var tenureYears by rememberSaveable { mutableDoubleStateOf(20.0) }
+
+    LearnPresetEffect(calculatorId = "home_loan_emi") { inputs ->
+        mode = HomeLoanPlanMode.STANDARD
+        inputs["principal"]?.let { loanAmount = it.coerceIn(100_000.0, 100_000_000.0) }
+        inputs["rate"]?.let { interestRate = it.coerceIn(1.0, 30.0) }
+        inputs["years"]?.let { tenureYears = it.coerceIn(1.0, 30.0) }
+    }
 
     val (emi, baseTotalInterest, baseTotalPayment) = remember(loanAmount, interestRate, tenureYears) {
         CalculatorLogic.calculateHomeLoanEMI(loanAmount, interestRate, tenureYears)
@@ -134,7 +142,8 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
         calculatorId = "home_loan_emi",
         onSaveScenario = saveToVault,
         verticalSpacing = 14.dp,
-        bottomSpacerHeight = 24.dp
+        bottomSpacerHeight = 24.dp,
+        learnMetrics = emi to displayedInterest
     ) {
         val tokens = LocalCalcHubTokens.current
         val standardLabel = stringResource(HomeLoanPlanMode.STANDARD.labelRes)

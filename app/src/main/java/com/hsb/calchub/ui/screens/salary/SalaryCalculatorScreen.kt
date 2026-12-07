@@ -25,6 +25,7 @@ import com.hsb.calchub.ui.components.DonutChartData
 import com.hsb.calchub.ui.components.FinanceTermTooltip
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.SegmentedPillGroup
 import com.hsb.calchub.ui.components.StandardDonutCard
@@ -52,6 +53,13 @@ fun SalaryCalculatorScreen(onBackClick: () -> Unit) {
     var variableBonusPct by rememberSaveable { mutableDoubleStateOf(10.0) }
     var basicPctOfFixed by rememberSaveable { mutableDoubleStateOf(40.0) }
     var pfMonthlyCap by rememberSaveable { mutableDoubleStateOf(1800.0) }
+
+    LearnPresetEffect(calculatorId = "salary") { inputs ->
+        mode = SalaryModeOption.CTC
+        inputs["ctc"]?.let { annualCtc = it.coerceIn(300_000.0, 10_000_000.0) }
+        inputs["bonus"]?.let { variableBonusPct = it.coerceIn(0.0, 30.0) }
+        inputs["pfCap"]?.let { pfMonthlyCap = it.coerceIn(0.0, 15_000.0) }
+    }
 
     var basicSalary by rememberSaveable { mutableDoubleStateOf(40_000.0) }
     var hra by rememberSaveable { mutableDoubleStateOf(16_000.0) }

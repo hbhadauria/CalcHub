@@ -11,6 +11,7 @@ import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StandardResultsCalculatorLayout
 import com.hsb.calchub.ui.components.rememberInrFormat
@@ -22,6 +23,11 @@ import com.hsb.calchub.ui.components.rememberInrFormat
 fun TdsCalculatorScreen(onBackClick: () -> Unit) {
     var amount by rememberSaveable { mutableDoubleStateOf(100000.0) }
     var tdsRate by rememberSaveable { mutableDoubleStateOf(10.0) }
+
+    LearnPresetEffect(calculatorId = "tds") { inputs ->
+        inputs["gross"]?.let { amount = it.coerceIn(1_000.0, 10_000_000.0) }
+        inputs["rate"]?.let { tdsRate = it.coerceIn(1.0, 30.0) }
+    }
     val results = remember(amount, tdsRate) {
         CalculatorLogic.calculateTDS(amount, tdsRate)
     }

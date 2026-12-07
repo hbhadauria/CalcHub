@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StandardResultsCalculatorLayout
 import com.hsb.calchub.ui.components.ThemedCheckboxRow
@@ -24,6 +25,12 @@ fun BrokerageCalculatorScreen(onBackClick: () -> Unit) {
     var tradeValue by rememberSaveable { mutableDoubleStateOf(100000.0) }
     var brokerageRate by rememberSaveable { mutableDoubleStateOf(0.03) }
     var isIntraday by rememberSaveable { mutableStateOf(false) }
+
+    LearnPresetEffect(calculatorId = "brokerage") { inputs ->
+        inputs["value"]?.let { tradeValue = it.coerceIn(1_000.0, 10_000_000.0) }
+        inputs["rate"]?.let { brokerageRate = it.coerceIn(0.01, 1.0) }
+        inputs["intraday"]?.let { isIntraday = it > 0.5 }
+    }
     val results = remember(tradeValue, brokerageRate, isIntraday) {
         CalculatorLogic.calculateBrokerage(tradeValue, brokerageRate, isIntraday)
     }

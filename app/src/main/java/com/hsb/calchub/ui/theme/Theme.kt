@@ -176,7 +176,7 @@ private fun buildMatrixTokens(
     gradientMode: GradientMode,
     category: CalculatorCategory
 ): CalcHubDesignTokens {
-    val accent = pickColor(isDark, Color(0xFFFF2E2E), Color(0xFFD92020))
+    val accent = pickColor(isDark, Color(0xFFD91E1E), Color(0xFFD92020))
     val heroSolid = pickColor(isDark, Color(0xFF0F1014), Color(0xFFFAF9F5))
     val chartG = pickColor(isDark, Color(0xFF22C55E), Color(0xFF15803D))
     return CalcHubDesignTokens(
@@ -234,7 +234,7 @@ private fun buildMinimalBlackTokens(
         surfaceToolbar = pickColor(isDark, Color(0xFF000000), Color(0xFFFAFAFA)),
         inkPrimary = pickColor(isDark, Color(0xFFFFFFFF), Color(0xFF09090B)),
         inkSecondary = pickColor(isDark, Color(0xFFA1A1AA), Color(0xFF52525B)),
-        inkMuted = pickColor(isDark, Color(0xFF71717A), Color(0xFF71717A)),
+        inkMuted = pickColor(isDark, Color(0xFF9E9EA8), Color(0xFF52525B)),
         accentPrimary = pickColor(isDark, Color(0xFFFFFFFF), Color(0xFF09090B)),
         onAccent = pickColor(isDark, Color(0xFF000000), Color(0xFFFFFFFF)),
         accentContainer = pickColor(isDark, Color(0xFF1F1F23), Color(0xFFE4E4E7)),
@@ -274,6 +274,7 @@ private fun CalcHubDesignTokens.toMaterialColorScheme(): ColorScheme = if (isDar
         surfaceVariant = surfaceContainer,
         onSurfaceVariant = inkSecondary,
         outline = cardBorder,
+        outlineVariant = cardBorder,
         error = lossInk
     )
 } else {
@@ -293,6 +294,7 @@ private fun CalcHubDesignTokens.toMaterialColorScheme(): ColorScheme = if (isDar
         surfaceVariant = surfaceContainer,
         onSurfaceVariant = inkSecondary,
         outline = cardBorder,
+        outlineVariant = cardBorder,
         error = lossInk
     )
 }

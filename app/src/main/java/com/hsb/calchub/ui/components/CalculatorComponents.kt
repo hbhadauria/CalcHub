@@ -2,6 +2,7 @@ package com.hsb.calchub.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,25 +19,26 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,17 +49,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -64,22 +72,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hsb.calchub.R
+import com.hsb.calchub.domain.logic.CalculatorInputFormatter
 import com.hsb.calchub.ui.theme.CalcHubSkin
 import com.hsb.calchub.ui.theme.LocalCalcHubTokens
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
-
-private fun formatInputNumber(value: Double): String {
-    if (!value.isFinite()) return "0"
-    val rounded = value.roundToLong().toDouble()
-    return if (abs(value - rounded) < 0.005) {
-        rounded.toLong().toString()
-    } else {
-        String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
-    }
-}
 
 private fun formatBoundLabel(value: Double, symbol: String): String {
     val compact = formatCompactNumber(value)
@@ -96,15 +95,15 @@ private fun formatCompactNumber(value: Double): String {
         absVal >= 1_00_00_000 -> String.format(Locale.US, "%.1fCr", value / 1_00_00_000).replace(".0", "")
         absVal >= 1_00_000 -> String.format(Locale.US, "%.1fL", value / 1_00_000).replace(".0", "")
         absVal >= 1_000 -> String.format(Locale.US, "%.1fK", value / 1_000).replace(".0", "")
-        else -> formatInputNumber(value)
+        else -> CalculatorInputFormatter.formatInputNumber(value)
     }
 }
 
 /**
  * Tactile calculator parameter control with:
- * - Decimal-safe manual text entry (preserves intermediate states like "12." while typing)
+ * - Decimal or integer-only input precision based on field semantics
  * - Focus-loss range clamping and explicit validation helper
- * - Subtle haptic feedback on slider steps
+ * - Clean step-snapped slider updates with subtle haptic feedback
  * - Tabular numerals and semantic labels across all themes
  */
 @Composable
@@ -114,17 +113,22 @@ fun CalculatorInput(
     onValueChange: (Double) -> Unit,
     range: ClosedFloatingPointRange<Double>,
     symbol: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    allowDecimal: Boolean = CalculatorInputFormatter.defaultAllowDecimal(symbol),
+    step: Double = CalculatorInputFormatter.defaultStep(range, symbol, allowDecimal)
 ) {
     val tokens = LocalCalcHubTokens.current
     val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
 
-    var textValue by remember { mutableStateOf(formatInputNumber(value)) }
+    var textValue by remember(allowDecimal) {
+        mutableStateOf(CalculatorInputFormatter.formatInputNumber(value, allowDecimal))
+    }
     var isFocused by remember { mutableStateOf(false) }
 
-    LaunchedEffect(value) {
+    LaunchedEffect(value, allowDecimal) {
         if (!isFocused) {
-            textValue = formatInputNumber(value)
+            textValue = CalculatorInputFormatter.formatInputNumber(value, allowDecimal)
         }
     }
 
@@ -170,13 +174,17 @@ fun CalculatorInput(
                 value = value,
                 range = range,
                 symbol = symbol,
+                allowDecimal = allowDecimal,
                 isFocused = isFocused,
                 inputBoxShape = inputBoxShape,
                 boxBorderColor = boxBorderColor,
                 onTextChange = { textValue = it },
                 onValueChange = onValueChange,
                 onFocusChange = { isFocused = it },
-                onDone = { focusManager.clearFocus() }
+                onDone = {
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                }
             )
         }
 
@@ -184,8 +192,8 @@ fun CalculatorInput(
             Text(
                 text = stringResource(
                     R.string.component_range_adjust,
-                    formatInputNumber(range.start),
-                    formatInputNumber(range.endInclusive)
+                    CalculatorInputFormatter.formatInputNumber(range.start, allowDecimal),
+                    CalculatorInputFormatter.formatInputNumber(range.endInclusive, allowDecimal)
                 ),
                 style = MaterialTheme.typography.labelSmall,
                 color = tokens.lossInk,
@@ -199,9 +207,11 @@ fun CalculatorInput(
             label = label,
             value = value,
             range = range,
-            onSliderChange = { rawDouble, formatted ->
+            allowDecimal = allowDecimal,
+            step = step,
+            onSliderChange = { snappedDouble, formatted ->
                 textValue = formatted
-                onValueChange(rawDouble)
+                onValueChange(snappedDouble)
             }
         )
     }
@@ -214,6 +224,7 @@ private fun CalculatorInputTextBox(
     value: Double,
     range: ClosedFloatingPointRange<Double>,
     symbol: String,
+    allowDecimal: Boolean,
     isFocused: Boolean,
     inputBoxShape: RoundedCornerShape,
     boxBorderColor: Color,
@@ -247,18 +258,17 @@ private fun CalculatorInputTextBox(
             BasicTextField(
                 value = textValue,
                 onValueChange = { next ->
-                    val sanitized = next.filter { it.isDigit() || it == '.' }
-                    if (sanitized.count { it == '.' } <= 1) {
-                        onTextChange(sanitized)
-                        val parsed = sanitized.toDoubleOrNull()
-                        if (parsed != null && parsed in range) {
-                            onValueChange(parsed)
-                        }
+                    val sanitized = CalculatorInputFormatter.sanitizeInputText(next, allowDecimal)
+                    onTextChange(sanitized)
+                    val parsed = sanitized.toDoubleOrNull()
+                    if (parsed != null && parsed in range) {
+                        val normalized = if (allowDecimal) parsed else parsed.roundToLong().toDouble()
+                        onValueChange(normalized)
                     }
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Decimal,
+                    keyboardType = if (allowDecimal) KeyboardType.Decimal else KeyboardType.Number,
                     imeAction = ImeAction.Done
                 ),
                 keyboardActions = KeyboardActions(
@@ -280,9 +290,14 @@ private fun CalculatorInputTextBox(
                         val nowFocused = focusState.isFocused
                         if (isFocused && !nowFocused) {
                             val parsed = textValue.toDoubleOrNull()
-                            val finalVal = (parsed ?: value).coerceIn(range.start, range.endInclusive)
+                            val rawClamped = (parsed ?: value).coerceIn(range.start, range.endInclusive)
+                            val finalVal = if (allowDecimal) {
+                                rawClamped
+                            } else {
+                                rawClamped.roundToLong().toDouble().coerceIn(range.start, range.endInclusive)
+                            }
                             onValueChange(finalVal)
-                            onTextChange(formatInputNumber(finalVal))
+                            onTextChange(CalculatorInputFormatter.formatInputNumber(finalVal, allowDecimal))
                         }
                         onFocusChange(nowFocused)
                     }
@@ -302,38 +317,111 @@ private fun CalculatorInputTextBox(
     }
 }
 
+/**
+ * Shared CalcHub slider featuring a 6dp smooth track (gradient on gradient themes, solid on
+ * monochrome/flat themes, zero trailing end-dot) and a 20dp circular accent thumb with a crisp halo ring.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CalcHubSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>,
+    modifier: Modifier = Modifier,
+    onValueChangeFinished: (() -> Unit)? = null
+) {
+    val tokens = LocalCalcHubTokens.current
+    val useGradient = tokens.useGradientFill && tokens.skin != CalcHubSkin.MINIMAL_BLACK
+    val activeBrush = if (useGradient) {
+        Brush.horizontalGradient(listOf(tokens.chartStart, tokens.chartEnd))
+    } else {
+        SolidColor(tokens.accentPrimary)
+    }
+    val haloColor = if (tokens.skin == CalcHubSkin.MINIMAL_BLACK) {
+        tokens.appBackground
+    } else {
+        Color.White
+    }
+
+    Slider(
+        value = value,
+        onValueChange = onValueChange,
+        onValueChangeFinished = onValueChangeFinished,
+        valueRange = valueRange,
+        modifier = modifier,
+        thumb = {
+            Box(
+                modifier = Modifier
+                    .size(20.dp)
+                    .shadow(elevation = 3.dp, shape = CircleShape)
+                    .clip(CircleShape)
+                    .background(tokens.accentPrimary)
+                    .border(width = 2.dp, color = haloColor, shape = CircleShape)
+            )
+        },
+        track = { sliderState ->
+            val start = sliderState.valueRange.start
+            val end = sliderState.valueRange.endInclusive
+            val fraction = if (end > start) {
+                ((sliderState.value - start) / (end - start)).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(CircleShape)
+                    .background(tokens.trackBg)
+            ) {
+                if (fraction > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction)
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(activeBrush)
+                    )
+                }
+            }
+        }
+    )
+}
+
 @Composable
 private fun CalculatorInputSlider(
     label: String,
     value: Double,
     range: ClosedFloatingPointRange<Double>,
+    allowDecimal: Boolean,
+    step: Double,
     onSliderChange: (Double, String) -> Unit
 ) {
-    val tokens = LocalCalcHubTokens.current
     val haptic = LocalHapticFeedback.current
-    var lastHapticBucket by remember { mutableStateOf(formatInputNumber(value)) }
+    var lastHapticBucket by remember {
+        mutableStateOf(CalculatorInputFormatter.formatInputNumber(value, allowDecimal))
+    }
     val sliderVal = value.toFloat().coerceIn(range.start.toFloat(), range.endInclusive.toFloat())
     val sliderCd = stringResource(R.string.component_slider_cd, label)
-    Slider(
+    CalcHubSlider(
         value = sliderVal,
         onValueChange = { raw ->
-            val rawDouble = raw.toDouble().coerceIn(range.start, range.endInclusive)
-            val formatted = formatInputNumber(rawDouble)
+            val snapped = CalculatorInputFormatter.snapToStep(
+                raw = raw.toDouble(),
+                range = range,
+                step = step,
+                allowDecimal = allowDecimal
+            )
+            val formatted = CalculatorInputFormatter.formatInputNumber(snapped, allowDecimal)
             if (formatted != lastHapticBucket) {
                 lastHapticBucket = formatted
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             }
-            onSliderChange(rawDouble, formatted)
+            onSliderChange(snapped, formatted)
         },
         valueRange = range.start.toFloat()..range.endInclusive.toFloat(),
-        colors = SliderDefaults.colors(
-            thumbColor = tokens.accentPrimary,
-            activeTrackColor = tokens.accentPrimary,
-            inactiveTrackColor = tokens.trackBg
-        ),
         modifier = Modifier
             .fillMaxWidth()
-            .height(36.dp)
             .semantics {
                 contentDescription = sliderCd
             }
@@ -349,11 +437,10 @@ fun ResultCard(
     investedAmount: Double,
     estimatedReturns: Double,
     totalValue: Double,
+    modifier: Modifier = Modifier,
     primaryLabel: String? = null,
     investedLabel: String? = null,
-    returnsLabel: String? = null,
-    onSaveScenario: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    returnsLabel: String? = null
 ) {
     val tokens = LocalCalcHubTokens.current
     val resolvedPrimaryLabel = primaryLabel ?: stringResource(R.string.label_total_value)
@@ -432,32 +519,6 @@ fun ResultCard(
                             color = tokens.gainInk,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
-                    }
-                }
-                if (onSaveScenario != null) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = tokens.surfaceLow,
-                        border = BorderStroke(1.dp, tokens.cardBorder),
-                        onClick = onSaveScenario
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.BookmarkAdd,
-                                contentDescription = stringResource(R.string.scaffold_save_to_vault_cd),
-                                tint = tokens.accentPrimary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.action_save),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = tokens.inkPrimary
-                            )
-                        }
                     }
                 }
             }
@@ -632,7 +693,15 @@ fun InflationAdjustmentControl(
     val inflationToggleCd = stringResource(R.string.label_adjust_for_inflation)
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .toggleable(
+                    value = enabled,
+                    role = Role.Switch,
+                    onValueChange = onEnabledChange
+                )
+                .padding(vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -651,7 +720,7 @@ fun InflationAdjustmentControl(
             Spacer(modifier = Modifier.width(12.dp))
             Switch(
                 checked = enabled,
-                onCheckedChange = onEnabledChange,
+                onCheckedChange = null,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = tokens.onAccent,
                     checkedTrackColor = tokens.accentPrimary,
@@ -659,10 +728,7 @@ fun InflationAdjustmentControl(
                     uncheckedThumbColor = tokens.inkPrimary,
                     uncheckedTrackColor = tokens.trackBg,
                     uncheckedBorderColor = tokens.inkSecondary.copy(alpha = 0.65f)
-                ),
-                modifier = Modifier.semantics {
-                    contentDescription = inflationToggleCd
-                }
+                )
             )
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -706,7 +772,11 @@ fun InflationAdjustedSummaryCard(
     val safeInvested = if (investedAmount.isFinite()) investedAmount.coerceAtLeast(0.0) else 0.0
     val realGain = safeReal - safeInvested
 
-    CalcHubCard(modifier = modifier.fillMaxWidth()) {
+    CalcHubCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -778,8 +848,8 @@ fun InflationAdjustedSummaryCard(
 @Composable
 fun StandardDonutCard(
     data: List<DonutChartData>,
-    centerLabelText: String? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    centerLabelText: String? = null
 ) {
     CalcHubCard(modifier = modifier) {
         Column(
@@ -813,16 +883,21 @@ fun StarterPresetChips(
     if (presets.isEmpty()) return
     val tokens = LocalCalcHubTokens.current
     val haptic = LocalHapticFeedback.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(presets, key = { it.label }) { preset ->
             Surface(
+                modifier = Modifier.minimumInteractiveComponentSize(),
                 shape = RoundedCornerShape(999.dp),
                 color = tokens.surfaceLow,
                 border = BorderStroke(1.dp, tokens.cardBorder),
                 onClick = {
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     preset.onApply()
                 }
@@ -852,11 +927,20 @@ fun FinanceTermTooltip(
     val tokens = LocalCalcHubTokens.current
     var expanded by rememberSaveable(term) { mutableStateOf(false) }
 
+    val expandedStateText = if (expanded) {
+        stringResource(R.string.component_tooltip_hide_cd, term)
+    } else {
+        stringResource(R.string.component_tooltip_explain_cd, term)
+    }
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Surface(
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .semantics { stateDescription = expandedStateText },
             shape = RoundedCornerShape(999.dp),
             color = tokens.surfaceLow,
             border = BorderStroke(1.dp, if (expanded) tokens.accentPrimary.copy(alpha = 0.4f) else tokens.cardBorder),
@@ -869,11 +953,7 @@ fun FinanceTermTooltip(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Info,
-                    contentDescription = if (expanded) {
-                        stringResource(R.string.component_tooltip_hide_cd, term)
-                    } else {
-                        stringResource(R.string.component_tooltip_explain_cd, term)
-                    },
+                    contentDescription = null,
                     tint = tokens.accentPrimary,
                     modifier = Modifier.size(14.dp)
                 )
@@ -919,18 +999,23 @@ fun ThemedCheckboxRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 2.dp),
+            .toggleable(
+                value = checked,
+                role = Role.Checkbox,
+                onValueChange = onCheckedChange
+            )
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
             colors = CheckboxDefaults.colors(
                 checkedColor = tokens.accentPrimary,
                 uncheckedColor = tokens.inkSecondary,
                 checkmarkColor = tokens.onAccent
-            )
+            ),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
         )
         Text(
             text = label,
@@ -957,11 +1042,11 @@ fun rememberInrFormat(maxFractionDigits: Int = 0): NumberFormat = remember(maxFr
 fun InvestedReturnsDonutCard(
     invested: Double,
     returns: Double,
+    modifier: Modifier = Modifier,
     investedLabel: String? = null,
     returnsLabel: String? = null,
     centerLabelText: String? = null,
-    useGainLossColors: Boolean = false,
-    modifier: Modifier = Modifier
+    useGainLossColors: Boolean = false
 ) {
     val tokens = LocalCalcHubTokens.current
     val resolvedInvestedLabel = investedLabel ?: stringResource(R.string.label_invested)
@@ -994,6 +1079,7 @@ fun StandardInvestmentCalculatorLayout(
     donutReturnsLabel: String? = null,
     centerLabelText: String? = null,
     shareSummary: String? = null,
+    learnMetrics: Pair<Double, Double>? = null,
     inputsContent: @Composable ColumnScope.() -> Unit
 ) {
     val resolvedPrimary = primaryLabel ?: stringResource(R.string.label_total_value)
@@ -1008,7 +1094,8 @@ fun StandardInvestmentCalculatorLayout(
         title = title,
         onBackClick = onBackClick,
         calculatorId = calculatorId,
-        shareSummary = shareSummary
+        shareSummary = shareSummary,
+        learnMetrics = learnMetrics
     ) {
         ResultCard(
             investedAmount = investedAmount,
@@ -1045,6 +1132,7 @@ fun StandardResultsCalculatorLayout(
     calculatorId: String,
     onBackClick: () -> Unit,
     shareSummary: String? = null,
+    learnMetrics: Pair<Double, Double>? = null,
     resultsContent: @Composable ColumnScope.() -> Unit,
     inputsContent: @Composable ColumnScope.() -> Unit,
     footerContent: (@Composable ColumnScope.() -> Unit)? = null
@@ -1053,9 +1141,16 @@ fun StandardResultsCalculatorLayout(
         title = title,
         onBackClick = onBackClick,
         calculatorId = calculatorId,
-        shareSummary = shareSummary
+        shareSummary = shareSummary,
+        learnMetrics = learnMetrics
     ) {
-        CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true, content = resultsContent)
+        CalcHubCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            useGradientBorder = true,
+            content = resultsContent
+        )
         CalcHubCard {
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),

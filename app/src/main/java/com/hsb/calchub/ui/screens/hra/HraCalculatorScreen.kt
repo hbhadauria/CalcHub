@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StandardResultsCalculatorLayout
 import com.hsb.calchub.ui.components.ThemedCheckboxRow
@@ -25,6 +26,13 @@ fun HraCalculatorScreen(onBackClick: () -> Unit) {
     var hraReceived by rememberSaveable { mutableDoubleStateOf(200000.0) }
     var rentPaid by rememberSaveable { mutableDoubleStateOf(180000.0) }
     var isMetroCity by rememberSaveable { mutableStateOf(true) }
+
+    LearnPresetEffect(calculatorId = "hra") { inputs ->
+        inputs["basic"]?.let { basicSalary = it.coerceIn(100_000.0, 5_000_000.0) }
+        inputs["hra"]?.let { hraReceived = it.coerceIn(0.0, 2_000_000.0) }
+        inputs["rent"]?.let { rentPaid = it.coerceIn(0.0, 2_000_000.0) }
+        inputs["metro"]?.let { isMetroCity = it > 0.5 }
+    }
 
     val results = remember(basicSalary, hraReceived, rentPaid, isMetroCity) {
         CalculatorLogic.calculateHRA(basicSalary, hraReceived, rentPaid, isMetroCity)

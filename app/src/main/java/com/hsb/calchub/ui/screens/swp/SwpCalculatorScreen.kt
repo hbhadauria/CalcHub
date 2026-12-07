@@ -17,6 +17,7 @@ import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.rememberInrFormat
 
@@ -29,6 +30,13 @@ fun SwpCalculatorScreen(onBackClick: () -> Unit) {
     var withdrawalPerMonth by rememberSaveable { mutableDoubleStateOf(5000.0) }
     var expectedReturnRate by rememberSaveable { mutableDoubleStateOf(8.0) }
     var timePeriodYears by rememberSaveable { mutableDoubleStateOf(10.0) }
+
+    LearnPresetEffect(calculatorId = "swp") { inputs ->
+        inputs["principal"]?.let { totalInvestment = it.coerceIn(10_000.0, 10_000_000.0) }
+        inputs["withdrawal"]?.let { withdrawalPerMonth = it.coerceIn(500.0, 100_000.0) }
+        inputs["rate"]?.let { expectedReturnRate = it.coerceIn(1.0, 30.0) }
+        inputs["years"]?.let { timePeriodYears = it.coerceIn(1.0, 30.0) }
+    }
 
     val results = remember(totalInvestment, withdrawalPerMonth, expectedReturnRate, timePeriodYears) {
         CalculatorLogic.calculateSWP(totalInvestment, withdrawalPerMonth, expectedReturnRate, timePeriodYears)

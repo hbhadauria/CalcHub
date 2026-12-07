@@ -20,6 +20,7 @@ import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.formatCompactINR
 import com.hsb.calchub.ui.components.rememberInrFormat
@@ -36,6 +37,14 @@ fun LoanPrepaymentCalculatorScreen(onBackClick: () -> Unit) {
     var extraMonthly by rememberSaveable { mutableDoubleStateOf(5_000.0) }
     var lumpSum by rememberSaveable { mutableDoubleStateOf(200_000.0) }
 
+    LearnPresetEffect(calculatorId = "loan_prepayment") { inputs ->
+        inputs["principal"]?.let { loanAmount = it.coerceIn(100_000.0, 50_000_000.0) }
+        inputs["rate"]?.let { interestRate = it.coerceIn(5.0, 20.0) }
+        inputs["years"]?.let { tenureYears = it.coerceIn(1.0, 30.0) }
+        inputs["extra"]?.let { extraMonthly = it.coerceIn(0.0, 200_000.0) }
+        inputs["lump"]?.let { lumpSum = it.coerceIn(0.0, 5_000_000.0) }
+    }
+
     val result = remember(loanAmount, interestRate, tenureYears, extraMonthly, lumpSum) {
         CalculatorLogic.calculateLoanPrepayment(
             loanAmount = loanAmount,
@@ -50,7 +59,8 @@ fun LoanPrepaymentCalculatorScreen(onBackClick: () -> Unit) {
     CalculatorScrollScaffold(
         title = stringResource(R.string.prepay_title),
         onBackClick = onBackClick,
-        calculatorId = "loan_prepayment"
+        calculatorId = "loan_prepayment",
+        learnMetrics = result.interestSaved to 0.0
     ) {
         val tokens = LocalCalcHubTokens.current
         CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {

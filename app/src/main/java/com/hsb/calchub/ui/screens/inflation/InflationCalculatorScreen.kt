@@ -11,6 +11,7 @@ import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StandardResultsCalculatorLayout
 import com.hsb.calchub.ui.components.rememberInrFormat
@@ -23,6 +24,12 @@ fun InflationCalculatorScreen(onBackClick: () -> Unit) {
     var currentPrice by rememberSaveable { mutableDoubleStateOf(10000.0) }
     var inflationRate by rememberSaveable { mutableDoubleStateOf(6.0) }
     var years by rememberSaveable { mutableDoubleStateOf(10.0) }
+
+    LearnPresetEffect(calculatorId = "inflation") { inputs ->
+        inputs["price"]?.let { currentPrice = it.coerceIn(100.0, 10_000_000.0) }
+        inputs["rate"]?.let { inflationRate = it.coerceIn(1.0, 20.0) }
+        inputs["years"]?.let { years = it.coerceIn(1.0, 50.0) }
+    }
     val results = remember(currentPrice, inflationRate, years) {
         CalculatorLogic.calculateInflation(currentPrice, inflationRate, years)
     }
@@ -32,6 +39,7 @@ fun InflationCalculatorScreen(onBackClick: () -> Unit) {
         title = stringResource(R.string.inflation_title),
         calculatorId = "inflation",
         onBackClick = onBackClick,
+        learnMetrics = results.third to 0.0,
         resultsContent = {
             ResultRow(stringResource(R.string.inflation_current_price), currencyFormat.format(results.first))
             ResultRow(stringResource(R.string.inflation_price_increase), currencyFormat.format(results.second))

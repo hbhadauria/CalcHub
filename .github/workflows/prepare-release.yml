@@ -1,0 +1,169 @@
+name: "Release 1: Prepare Release PR"
+run-name: "Release 1: Prepare PR for v${{ inputs.version }} by @${{ github.actor }}"
+
+# Step 1 of the public release sequence:
+# 1. Sets VERSION_NAME and optionally increments VERSION_CODE (+1, default "yes") in version.properties.
+# 2. Promotes ## [Unreleased] notes in CHANGELOG.md (preserving an empty ## [Unreleased] header).
+# 3. Runs unit tests + lint and opens a reviewable release/vX.Y.Z pull request targeting main.
+# Next after merging: run "Release 2: Play Store Release Pipeline", then "Release 3: Publish GitHub Release".
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version in semver format (e.g. 3.2.0)'
+        required: true
+        type: string
+      bump_version_code:
+        description: 'Increment VERSION_CODE (+1)? Choose "no" only if letting Release 2 increment it or already bumped.'
+        required: true
+        default: 'yes'
+        type: choice
+        options:
+          - 'yes'
+          - 'no'
+
+permissions: {}
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  prepare-release:
+    name: Prepare Release PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Enforce main branch execution
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Prepare Release can only run from refs/heads/main (got $GITHUB_REF)."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate release inputs & git refs
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          SEMVER_RE='^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$'
+          if [[ ! "$INPUT_VERSION" =~ $SEMVER_RE ]]; then
+            echo "::error::Invalid semver format: $INPUT_VERSION"
+            exit 1
+          fi
+          if [ ! -f "version.properties" ]; then
+            echo "::error::version.properties not found!"
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/v$INPUT_VERSION" >/dev/null; then
+            echo "::error::Tag v$INPUT_VERSION already exists."
+            exit 1
+          fi
+          if git ls-remote --exit-code --heads origin "release/v$INPUT_VERSION" >/dev/null 2>&1; then
+            echo "::error::Branch release/v$INPUT_VERSION already exists on origin."
+            exit 1
+          fi
+          if grep -qF "## [$INPUT_VERSION]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md already contains ## [$INPUT_VERSION]."
+            exit 1
+          fi
+
+      - name: Bump version & promote CHANGELOG notes
+        id: bump
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          INPUT_BUMP_VERSION_CODE: ${{ github.event.inputs.bump_version_code }}
+        run: |
+          FILE="version.properties"
+          VERSION_CODE=""
+          while IFS='=' read -r key value || [ -n "$key" ]; do
+            [ -n "$key" ] || continue
+            value=${value%$'\r'}
+            if [ "$key" = "VERSION_CODE" ]; then
+              VERSION_CODE="$value"
+            fi
+          done < "$FILE"
+
+          if [ -z "$VERSION_CODE" ]; then
+            echo "::error::VERSION_CODE missing in version.properties."
+            exit 1
+          fi
+
+          if [ "$INPUT_BUMP_VERSION_CODE" = "yes" ]; then
+            NEW_CODE=$((VERSION_CODE + 1))
+          else
+            NEW_CODE="$VERSION_CODE"
+          fi
+          printf 'VERSION_CODE=%s\nVERSION_NAME=%s\n' "$NEW_CODE" "$INPUT_VERSION" > "$FILE"
+          echo "version_code=$NEW_CODE" >> "$GITHUB_OUTPUT"
+          echo "Bumped version.properties: VERSION_CODE $VERSION_CODE -> $NEW_CODE, VERSION_NAME=$INPUT_VERSION"
+
+          UNRELEASED_NOTES=$(awk '
+            /^## \[Unreleased\][[:space:]]*$/ { flag=1; next }
+            /^## \[/ { flag=0 }
+            /^---$/ { flag=0 }
+            flag { print }
+          ' CHANGELOG.md)
+
+          if [ -z "$(printf '%s' "$UNRELEASED_NOTES" | tr -d '[:space:]')" ]; then
+            echo "::error::No release notes found under ## [Unreleased] in CHANGELOG.md."
+            exit 1
+          fi
+
+          RELEASE_DATE=$(date -u +%Y-%m-%d)
+          awk -v header="## [$INPUT_VERSION] - $RELEASE_DATE" '
+            !replaced && /^## \[Unreleased\][[:space:]]*$/ {
+              print "## [Unreleased]"
+              print ""
+              print header
+              replaced=1
+              next
+            }
+            { print }
+          ' CHANGELOG.md > CHANGELOG.md.tmp && mv CHANGELOG.md.tmp CHANGELOG.md
+
+      - name: Set up Temurin JDK 25
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+          cache: 'gradle'
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Run unit tests & lint before opening release PR
+        run: ./gradlew testDebugUnitTest lintDebug --stacktrace
+
+      - name: Push release branch & open pull request
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          NEW_CODE: ${{ steps.bump.outputs.version_code }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR_LOGIN: ${{ github.actor }}
+          ACTOR_ID: ${{ github.actor_id }}
+        run: |
+          BRANCH="release/v$INPUT_VERSION"
+          ACTOR_NAME=$(gh api "users/$ACTOR_LOGIN" --jq '.name // .login' 2>/dev/null || printf '%s' "$ACTOR_LOGIN")
+          git config user.name "$ACTOR_NAME"
+          git config user.email "${ACTOR_ID}+${ACTOR_LOGIN}@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add version.properties CHANGELOG.md
+          git commit -m "chore(release): prepare v$INPUT_VERSION"
+
+          AUTH_B64=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH_B64" push origin "$BRANCH"
+
+          gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "chore(release): prepare v$INPUT_VERSION" \
+            --body "Prepare release v$INPUT_VERSION (Build $NEW_CODE): updates version.properties and promotes CHANGELOG.md notes. After merging, run Release 2 (Play Store Release Pipeline) and then Release 3 (Publish GitHub Release) on main."

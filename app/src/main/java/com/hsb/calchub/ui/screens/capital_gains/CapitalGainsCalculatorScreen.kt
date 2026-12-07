@@ -29,6 +29,7 @@ import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.FinanceTermTooltip
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.SegmentedPillGroup
 import com.hsb.calchub.ui.components.rememberInrFormat
@@ -51,6 +52,15 @@ fun CapitalGainsCalculatorScreen(onBackClick: () -> Unit) {
     var purchaseValue by rememberSaveable { mutableDoubleStateOf(300_000.0) }
     var saleValue by rememberSaveable { mutableDoubleStateOf(550_000.0) }
     var holdingMonths by rememberSaveable { mutableDoubleStateOf(18.0) }
+
+    LearnPresetEffect(calculatorId = "capital_gains") { inputs ->
+        inputs["buy"]?.let { purchaseValue = it.coerceIn(1_000.0, 10_000_000.0) }
+        inputs["sell"]?.let { saleValue = it.coerceIn(1_000.0, 20_000_000.0) }
+        inputs["months"]?.let { holdingMonths = it.coerceIn(1.0, 120.0) }
+        inputs["equity"]?.let {
+            assetType = if (it > 0.5) AssetTypeOption.EQUITY else AssetTypeOption.OTHER
+        }
+    }
 
     val result = remember(purchaseValue, saleValue, holdingMonths, assetType) {
         CalculatorLogic.calculateCapitalGains(
@@ -82,7 +92,8 @@ fun CapitalGainsCalculatorScreen(onBackClick: () -> Unit) {
         title = stringResource(R.string.cap_gains_title),
         onBackClick = onBackClick,
         calculatorId = "capital_gains",
-        shareSummary = shareSummary
+        shareSummary = shareSummary,
+        learnMetrics = result.totalTax to 0.0
     ) {
         val tokens = LocalCalcHubTokens.current
         val equityLabel = stringResource(AssetTypeOption.EQUITY.labelRes)

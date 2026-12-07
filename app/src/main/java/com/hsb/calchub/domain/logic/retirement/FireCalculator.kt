@@ -1,5 +1,6 @@
 package com.hsb.calchub.domain.logic.retirement
 
+import com.hsb.calchub.domain.logic.FinancialMathHelpers
 import kotlin.math.ceil
 import kotlin.math.pow
 
@@ -62,13 +63,15 @@ object FireCalculator {
         val safeSip = monthlySip.coerceAtLeast(0.0)
         val safeTargetAge = targetRetirementAge.coerceAtLeast(safeAge + 1)
 
-        val realAnnualRate = ((1.0 + expectedReturnPct / 100.0) / (1.0 + inflationPct / 100.0)) - 1.0
-        val fireNumber = (monthlyExpenses * 12.0) / (safeWithdrawalRatePct / 100.0)
+        val realAnnualFactor = (1.0 + expectedReturnPct / 100.0) / (1.0 + inflationPct / 100.0)
+        val fireNumber = FinancialMathHelpers.safeFinite((monthlyExpenses * 12.0) / (safeWithdrawalRatePct / 100.0))
+        if (fireNumber <= 0.0) return FireResult(0.0, 0, safeAge, 0.0, false, 0.0, 0.0)
         val yearsToCoast = (safeTargetAge - safeAge).coerceAtLeast(1)
-        val coastFireNumber = if (realAnnualRate > 0.0) {
-            fireNumber / (1.0 + realAnnualRate).pow(yearsToCoast)
-        } else {
-            fireNumber
+        val discountDenom = realAnnualFactor.pow(yearsToCoast)
+        val coastFireNumber = when {
+            !discountDenom.isFinite() -> 0.0
+            discountDenom > 0.0 -> FinancialMathHelpers.safeFinite(fireNumber / discountDenom, fireNumber)
+            else -> fireNumber
         }
         val isCoastFireReached = safeCorpus >= coastFireNumber
         val coastFireGap = (coastFireNumber - safeCorpus).coerceAtLeast(0.0)
@@ -85,16 +88,14 @@ object FireCalculator {
             )
         }
 
-        val realMonthlyRate = if (1.0 + realAnnualRate > 0.0) {
-            (1.0 + realAnnualRate).pow(1.0 / 12.0) - 1.0
-        } else {
-            0.0
-        }
+        val realMonthlyRate = realAnnualFactor.pow(1.0 / 12.0) - 1.0
 
         var corpus = safeCorpus
         var monthsNeeded = MAX_SIMULATION_YEARS * 12
         for (month in 1..(MAX_SIMULATION_YEARS * 12)) {
-            corpus = (corpus * (1.0 + realMonthlyRate) + safeSip).coerceAtLeast(0.0)
+            val next = (corpus * (1.0 + realMonthlyRate) + safeSip).coerceAtLeast(0.0)
+            if (!next.isFinite()) break
+            corpus = next
             if (corpus >= fireNumber) {
                 monthsNeeded = month
                 break

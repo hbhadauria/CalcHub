@@ -18,6 +18,7 @@ import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.rememberInrFormat
 import java.util.Locale
@@ -30,6 +31,12 @@ fun CagrCalculatorScreen(onBackClick: () -> Unit) {
     var initialValue by rememberSaveable { mutableDoubleStateOf(100000.0) }
     var finalValue by rememberSaveable { mutableDoubleStateOf(200000.0) }
     var years by rememberSaveable { mutableDoubleStateOf(5.0) }
+
+    LearnPresetEffect(calculatorId = "cagr") { inputs ->
+        inputs["initial"]?.let { initialValue = it.coerceIn(1_000.0, 10_000_000.0) }
+        inputs["final"]?.let { finalValue = it.coerceIn(1_000.0, 10_000_000.0) }
+        inputs["years"]?.let { years = it.coerceIn(1.0, 30.0) }
+    }
     val results = remember(initialValue, finalValue, years) {
         CalculatorLogic.calculateCAGR(initialValue, finalValue, years)
     }
@@ -38,7 +45,8 @@ fun CagrCalculatorScreen(onBackClick: () -> Unit) {
     CalculatorScrollScaffold(
         title = stringResource(R.string.cagr_title),
         onBackClick = onBackClick,
-        calculatorId = "cagr"
+        calculatorId = "cagr",
+        learnMetrics = results.first to 0.0
     ) {
         CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {
             ResultRow(stringResource(R.string.cagr_label), String.format(Locale.US, "%.2f%%", results.first), isTotal = true)

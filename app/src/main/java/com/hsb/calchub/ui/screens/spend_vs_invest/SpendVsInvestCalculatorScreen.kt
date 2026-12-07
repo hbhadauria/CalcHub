@@ -24,6 +24,7 @@ import com.hsb.calchub.ui.components.FinanceTermTooltip
 import com.hsb.calchub.ui.components.InflationAdjustmentControl
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StarterPreset
 import com.hsb.calchub.ui.components.StarterPresetChips
@@ -44,6 +45,18 @@ fun SpendVsInvestCalculatorScreen(onBackClick: () -> Unit) {
     var years by rememberSaveable { mutableDoubleStateOf(15.0) }
     var adjustForInflation by rememberSaveable { mutableStateOf(false) }
     var inflationPct by rememberSaveable { mutableDoubleStateOf(6.0) }
+
+    LearnPresetEffect(calculatorId = "spend_vs_invest") { inputs ->
+        inputs["monthly"]?.let { monthlySpend = it.coerceIn(500.0, 100_000.0) }
+        inputs["rate"]?.let { expectedReturnPct = it.coerceIn(1.0, 25.0) }
+        inputs["years"]?.let { years = it.coerceIn(1.0, 40.0) }
+        inputs["inflation"]?.let {
+            if (it > 0.0) {
+                inflationPct = it.coerceIn(0.0, 15.0)
+                adjustForInflation = true
+            }
+        }
+    }
 
     val result = remember(monthlySpend, expectedReturnPct, years, adjustForInflation, inflationPct) {
         CalculatorLogic.calculateSpendVsInvest(
@@ -81,7 +94,8 @@ fun SpendVsInvestCalculatorScreen(onBackClick: () -> Unit) {
         title = stringResource(R.string.spend_vs_invest_title),
         onBackClick = onBackClick,
         calculatorId = "spend_vs_invest",
-        shareSummary = shareSummary
+        shareSummary = shareSummary,
+        learnMetrics = result.futureValueIfInvested to 0.0
     ) {
         val tokens = LocalCalcHubTokens.current
         CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {

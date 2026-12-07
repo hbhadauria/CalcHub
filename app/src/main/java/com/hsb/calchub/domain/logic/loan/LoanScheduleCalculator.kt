@@ -1,5 +1,7 @@
 package com.hsb.calchub.domain.logic.loan
 
+import com.hsb.calchub.domain.logic.FinancialMathHelpers
+
 /**
  * Yearly amortization summary used by the standard EMI chart.
  */
@@ -22,6 +24,44 @@ data class HomeLoanSchedule(
  * Loan amortization and prepayment schedule helper functions.
  */
 object LoanScheduleCalculator {
+    private data class YearAmortization(
+        val principal: Double,
+        val interest: Double,
+        val remainingBalance: Double
+    )
+
+    private fun isValidScheduleInput(
+        principal: Double,
+        annualRate: Double,
+        tenureYears: Int,
+        monthlyEmi: Double
+    ): Boolean = principal.isFinite() &&
+        annualRate.isFinite() &&
+        monthlyEmi.isFinite() &&
+        principal > 0.0 &&
+        tenureYears > 0 &&
+        monthlyEmi > 0.0 &&
+        annualRate >= 0.0
+
+    private fun simulateAmortizationYear(
+        startBalance: Double,
+        monthlyRate: Double,
+        monthlyEmi: Double
+    ): YearAmortization {
+        var balance = startBalance
+        var yrPrin = 0.0
+        var yrIntr = 0.0
+        for (m in 1..12) {
+            if (balance <= 0.0) break
+            val intr = balance * monthlyRate
+            val prin = (monthlyEmi - intr).coerceIn(0.0, balance)
+            yrPrin += prin
+            yrIntr += intr
+            balance -= prin
+        }
+        return YearAmortization(yrPrin, yrIntr, balance)
+    }
+
     /**
      * Computes yearly Principal vs. Interest payments and the year when principal exceeds interest.
      */
@@ -31,35 +71,49 @@ object LoanScheduleCalculator {
         tenureYears: Int,
         monthlyEmi: Double
     ): AmortizationSummary {
-        if (!principal.isFinite() || !annualInterestRate.isFinite() || !monthlyEmi.isFinite() ||
-            principal <= 0.0 || tenureYears <= 0 || monthlyEmi <= 0.0
-        ) {
+        if (!isValidScheduleInput(principal, annualInterestRate, tenureYears, monthlyEmi)) {
             return AmortizationSummary(yearlyBreakdown = emptyList(), crossoverYear = 0)
         }
-        val r = (annualInterestRate / 12.0 / 100.0).coerceAtLeast(0.0)
+        val safeYears = tenureYears.coerceAtMost(FinancialMathHelpers.MAX_SIMULATION_YEARS)
+        val r = annualInterestRate / 12.0 / 100.0
         var balance = principal
         val yearly = mutableListOf<Pair<Double, Double>>()
-        var crossover = tenureYears
+        var crossover = 0
 
-        for (yr in 1..tenureYears) {
-            var yrPrin = 0.0
-            var yrIntr = 0.0
-            for (m in 1..12) {
-                if (balance <= 0.0) break
-                val intr = balance * r
-                val prin = (monthlyEmi - intr).coerceIn(0.0, balance)
-                yrPrin += prin
-                yrIntr += intr
-                balance -= prin
-            }
-            yearly.add(yrPrin to yrIntr)
-            if (crossover == tenureYears && yrPrin > yrIntr) {
-                crossover = yr
+        for (yr in 1..safeYears) {
+            if (balance <= 0.0) break
+            val step = simulateAmortizationYear(balance, r, monthlyEmi)
+            balance = step.remainingBalance
+            if (step.principal > 0.0 || step.interest > 0.0) {
+                yearly.add(step.principal to step.interest)
+                if (crossover == 0 && step.principal > step.interest) {
+                    crossover = yearly.size
+                }
             }
         }
 
         return AmortizationSummary(yearlyBreakdown = yearly, crossoverYear = crossover)
     }
+
+    private data class LoanMonthStep(val principalPaid: Double, val interestPaid: Double, val nextBalance: Double)
+
+    private fun simulateScheduleMonth(
+        balance: Double,
+        monthlyRate: Double,
+        monthlyEmi: Double,
+        extraPayment: Double
+    ): LoanMonthStep {
+        val intr = balance * monthlyRate
+        val baseDue = (monthlyEmi - intr).coerceAtLeast(0.0)
+        val prinPaid = (baseDue + extraPayment).coerceIn(0.0, balance)
+        return LoanMonthStep(prinPaid, intr, balance - prinPaid)
+    }
+
+    private fun extraAnnualPayment(extraEmiEachYear: Boolean, month: Int, monthlyEmi: Double): Double =
+        if (extraEmiEachYear && month % 12 == 0) monthlyEmi else 0.0
+
+    private fun isScheduleYearEnd(month: Int, balance: Double, maxMonths: Int): Boolean =
+        month % 12 == 0 || balance <= 0.01 || month == maxMonths
 
     /**
      * Simulates a home loan repayment schedule with an optional extra EMI paid every 12th month.
@@ -71,55 +125,35 @@ object LoanScheduleCalculator {
         monthlyEmi: Double,
         extraEmiEachYear: Boolean
     ): HomeLoanSchedule {
-        if (!principal.isFinite() || !annualRate.isFinite() || !monthlyEmi.isFinite() ||
-            principal <= 0.0 || tenureYears <= 0 || monthlyEmi <= 0.0
-        ) {
-            return HomeLoanSchedule(
-                yearlyBreakdown = emptyList(),
-                crossoverYear = 0,
-                totalInterest = 0.0,
-                totalMonths = 0
-            )
+        if (!isValidScheduleInput(principal, annualRate, tenureYears, monthlyEmi)) {
+            return HomeLoanSchedule(emptyList(), crossoverYear = 0, totalInterest = 0.0, totalMonths = 0)
         }
-        val maxMonths = tenureYears * 12
-        val r = (annualRate / 12.0 / 100.0).coerceAtLeast(0.0)
+        val maxMonths = tenureYears.coerceAtMost(FinancialMathHelpers.MAX_SIMULATION_YEARS) * 12
+        val r = annualRate / 12.0 / 100.0
         var balance = principal
         var cumInterest = 0.0
         var monthsUsed = 0
         val yearly = mutableListOf<Pair<Double, Double>>()
-        var crossover = tenureYears
-
         var yrPrin = 0.0
         var yrIntr = 0.0
 
         for (m in 1..maxMonths) {
-            if (balance <= 0.01) break
             monthsUsed = m
-            val intr = balance * r
-            val baseDue = (monthlyEmi - intr).coerceAtLeast(0.0)
-            val extra = if (extraEmiEachYear && m % 12 == 0) monthlyEmi else 0.0
-            val prinPaid = (baseDue + extra).coerceIn(0.0, balance)
-            balance -= prinPaid
-            cumInterest += intr
-            yrPrin += prinPaid
-            yrIntr += intr
+            val step = simulateScheduleMonth(balance, r, monthlyEmi, extraAnnualPayment(extraEmiEachYear, m, monthlyEmi))
+            balance = step.nextBalance
+            cumInterest += step.interestPaid
+            yrPrin += step.principalPaid
+            yrIntr += step.interestPaid
 
-            if (m % 12 == 0 || balance <= 0.01 || m == maxMonths) {
+            if (isScheduleYearEnd(m, balance, maxMonths)) {
                 yearly.add(yrPrin to yrIntr)
-                val yrIdx = yearly.size
-                if (crossover == tenureYears && yrPrin > yrIntr) {
-                    crossover = yrIdx
-                }
                 yrPrin = 0.0
                 yrIntr = 0.0
+                if (balance <= 0.01) break
             }
         }
 
-        return HomeLoanSchedule(
-            yearlyBreakdown = yearly,
-            crossoverYear = crossover,
-            totalInterest = cumInterest,
-            totalMonths = monthsUsed.coerceAtLeast(1)
-        )
+        val crossover = yearly.indexOfFirst { (prin, intr) -> prin > intr } + 1
+        return HomeLoanSchedule(yearly, crossover, cumInterest, monthsUsed.coerceAtLeast(1))
     }
 }

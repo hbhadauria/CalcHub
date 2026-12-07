@@ -26,6 +26,7 @@ import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.FinanceTermTooltip
 import com.hsb.calchub.ui.components.InvestedReturnsDonutCard
 import com.hsb.calchub.ui.components.CalcHubCard
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StarterPreset
 import com.hsb.calchub.ui.components.StarterPresetChips
@@ -44,6 +45,12 @@ fun FreelanceTaxCalculatorScreen(onBackClick: () -> Unit) {
     var annualGrossReceipts by rememberSaveable { mutableDoubleStateOf(1_800_000.0) }
     var billableHoursPerWeek by rememberSaveable { mutableDoubleStateOf(30.0) }
     var workingWeeksPerYear by rememberSaveable { mutableDoubleStateOf(48.0) }
+
+    LearnPresetEffect(calculatorId = "freelance_tax") { inputs ->
+        inputs["receipts"]?.let { annualGrossReceipts = it.coerceIn(100_000.0, 10_000_000.0) }
+        inputs["hours"]?.let { billableHoursPerWeek = it.coerceIn(5.0, 70.0) }
+        inputs["weeks"]?.let { workingWeeksPerYear = it.coerceIn(12.0, 52.0) }
+    }
 
     val result = remember(annualGrossReceipts, billableHoursPerWeek, workingWeeksPerYear) {
         CalculatorLogic.calculateFreelanceTax(

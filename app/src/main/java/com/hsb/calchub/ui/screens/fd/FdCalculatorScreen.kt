@@ -10,7 +10,9 @@ import androidx.compose.ui.res.stringResource
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.StandardInvestmentCalculatorLayout
+import kotlin.math.roundToInt
 
 /**
  * Screen for calculating Fixed Deposit (FD) returns.
@@ -20,9 +22,22 @@ fun FdCalculatorScreen(onBackClick: () -> Unit) {
     var totalInvestment by rememberSaveable { mutableDoubleStateOf(100000.0) }
     var rateOfInterest by rememberSaveable { mutableDoubleStateOf(6.5) }
     var timePeriodYears by rememberSaveable { mutableDoubleStateOf(5.0) }
+    var compoundingFrequency by rememberSaveable { mutableDoubleStateOf(4.0) }
 
-    val results = remember(totalInvestment, rateOfInterest, timePeriodYears) {
-        CalculatorLogic.calculateFD(totalInvestment, rateOfInterest, timePeriodYears)
+    LearnPresetEffect(calculatorId = "fd") { inputs ->
+        inputs["principal"]?.let { totalInvestment = it.coerceIn(5_000.0, 10_000_000.0) }
+        inputs["rate"]?.let { rateOfInterest = it.coerceIn(1.0, 15.0) }
+        inputs["years"]?.let { timePeriodYears = it.coerceIn(1.0, 25.0) }
+        inputs["freq"]?.let { compoundingFrequency = it.coerceIn(1.0, 12.0) }
+    }
+
+    val results = remember(totalInvestment, rateOfInterest, timePeriodYears, compoundingFrequency) {
+        CalculatorLogic.calculateFD(
+            totalInvestment = totalInvestment,
+            rateOfInterest = rateOfInterest,
+            timePeriodYears = timePeriodYears,
+            compoundingFrequency = compoundingFrequency.roundToInt().coerceIn(1, 12)
+        )
     }
 
     StandardInvestmentCalculatorLayout(
@@ -53,6 +68,13 @@ fun FdCalculatorScreen(onBackClick: () -> Unit) {
             onValueChange = { timePeriodYears = it },
             range = 1.0..25.0,
             symbol = "Yr"
+        )
+        CalculatorInput(
+            label = stringResource(R.string.compound_interest_freq),
+            value = compoundingFrequency,
+            onValueChange = { compoundingFrequency = it },
+            range = 1.0..12.0,
+            symbol = "/yr"
         )
     }
 }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
@@ -37,6 +40,7 @@ import androidx.compose.material.icons.rounded.Construction
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,12 +60,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -76,6 +84,7 @@ private data class NavTabSpec(
 
 private val NAV_TAB_SPECS = listOf(
     NavTabSpec(R.string.nav_home, Icons.Rounded.Home),
+    NavTabSpec(R.string.nav_learn, Icons.Rounded.School),
     NavTabSpec(R.string.nav_saved, Icons.Rounded.Favorite),
     NavTabSpec(R.string.nav_tools, Icons.Rounded.Construction)
 )
@@ -153,6 +162,8 @@ fun CalcHubSearch(
     placeholder: String? = null
 ) {
     val tokens = LocalCalcHubTokens.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val shape = RoundedCornerShape(if (tokens.skin == CalcHubSkin.MATRIX) 10.dp else tokens.pillCornerRadius)
     val resolvedPlaceholder = placeholder ?: stringResource(R.string.search_placeholder_default)
 
@@ -160,6 +171,13 @@ fun CalcHubSearch(
         value = query,
         onValueChange = onQueryChange,
         modifier = modifier.fillMaxWidth(),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(
+            onSearch = {
+                focusManager.clearFocus()
+                keyboardController?.hide()
+            }
+        ),
         placeholder = {
             Text(
                 text = resolvedPlaceholder,
@@ -209,7 +227,7 @@ fun CalcHubSearch(
  */
 @Composable
 fun floatingNavBottomPadding(): Dp =
-    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 92.dp
+    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 108.dp
 
 /**
  * Floating overlay bottom navigation pill toolbar shared by [MainScreen] and [CalcHubNavBar] callers.
@@ -229,12 +247,12 @@ fun CalcHubNavBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier
-                .widthIn(max = 320.dp)
+                .widthIn(max = 396.dp)
                 .fillMaxWidth(),
             shape = RoundedCornerShape(outerCorner),
             color = tokens.surfaceToolbar,
@@ -246,7 +264,7 @@ fun CalcHubNavBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 6.dp, vertical = 5.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 NAV_TAB_SPECS.forEachIndexed { index, spec ->
@@ -266,7 +284,7 @@ fun CalcHubNavBar(
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
+                            .heightIn(min = 56.dp)
                             .clip(RoundedCornerShape(itemCorner))
                             .semantics { this.selected = isSelected }
                             .clickable(role = Role.Tab) {
@@ -276,21 +294,23 @@ fun CalcHubNavBar(
                         shape = RoundedCornerShape(itemCorner),
                         color = bg
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp, horizontal = 2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
                         ) {
                             Icon(
                                 imageVector = spec.icon,
                                 contentDescription = null,
                                 tint = fg,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(19.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = title,
-                                style = MaterialTheme.typography.labelLarge.copy(
+                                style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                 ),
                                 color = fg,
@@ -317,6 +337,7 @@ fun CalcHubHeader(
     onBackClick: () -> Unit,
     onFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showBackButton: Boolean = true,
     extraActions: @Composable (RowScope.() -> Unit)? = null
 ) {
     val tokens = LocalCalcHubTokens.current
@@ -339,20 +360,22 @@ fun CalcHubHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Surface(
-                modifier = Modifier.size(44.dp),
-                shape = CircleShape,
-                color = tokens.surfaceLowest,
-                border = BorderStroke(1.dp, tokens.cardBorder),
-                onClick = onBackClick
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.action_back),
-                        tint = tokens.inkPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
+            if (showBackButton) {
+                Surface(
+                    modifier = Modifier.size(48.dp),
+                    shape = CircleShape,
+                    color = tokens.surfaceLowest,
+                    border = BorderStroke(1.dp, tokens.cardBorder),
+                    onClick = onBackClick
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                            tint = tokens.inkPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
 
@@ -362,7 +385,8 @@ fun CalcHubHeader(
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = tokens.inkPrimary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
                 )
                 if (subtitle.isNotBlank()) {
                     Row(
@@ -396,7 +420,7 @@ fun CalcHubHeader(
 
             Surface(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .scale(favScale),
                 shape = CircleShape,
                 color = if (isFavorite) tokens.accentContainer else tokens.surfaceLowest,

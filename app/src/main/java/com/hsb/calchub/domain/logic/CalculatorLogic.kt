@@ -128,10 +128,10 @@ object CalculatorLogic {
      * Calculates Sukanya Samriddhi Yojana (SSY) returns.
      * @param yearlyDeposit Annual deposit amount.
      * @param interestRate Annual interest rate (default: 8.2).
-     * @param timePeriodYears Duration in years (default: 15).
+     * @param timePeriodYears Duration in years (default: 21).
      * @return Triple of (Total Invested, Interest, Maturity Amount).
      */
-    fun calculateSSY(yearlyDeposit: Double, interestRate: Double = 8.2, timePeriodYears: Double = 15.0) =
+    fun calculateSSY(yearlyDeposit: Double, interestRate: Double = 8.2, timePeriodYears: Double = 21.0) =
         SsyCalculator.calculate(yearlyDeposit, interestRate, timePeriodYears)
 
     /**
@@ -288,7 +288,7 @@ object CalculatorLogic {
      * @param tradeValue Total value of the trade.
      * @param brokerageRate Brokerage rate percentage.
      * @param isIntraday Whether the trade is intraday.
-     * @return Triple of (Brokerage, STT, Net Value).
+     * @return Triple of (Trade Value, Total Charges, Net Value).
      */
     fun calculateBrokerage(tradeValue: Double, brokerageRate: Double = 0.03, isIntraday: Boolean = false) =
         BrokerageCalculator.calculate(tradeValue, brokerageRate, isIntraday)
@@ -315,10 +315,10 @@ object CalculatorLogic {
         StockAverageCalculator.calculate(firstQuantity, firstPrice, secondQuantity, secondPrice)
 
     /**
-     * Calculates Extended Internal Rate of Return (XIRR).
+     * Calculates simplified Absolute Return Percentage (since full XIRR requires cashflow dates).
      * @param investments List of periodic investments.
      * @param returns Current market value.
-     * @return Triple of (Total Invested, Profit, XIRR %).
+     * @return Triple of (Total Invested, Profit, Absolute Return %).
      */
     fun calculateXIRR(investments: List<Double>, returns: Double) =
         XirrCalculator.calculate(investments, returns)

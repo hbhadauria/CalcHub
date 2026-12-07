@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
 import com.hsb.calchub.ui.components.CalculatorInput
+import com.hsb.calchub.ui.components.LearnPresetEffect
 import com.hsb.calchub.ui.components.ResultRow
 import com.hsb.calchub.ui.components.StandardResultsCalculatorLayout
 import com.hsb.calchub.ui.components.rememberInrFormat
@@ -21,6 +22,11 @@ import com.hsb.calchub.ui.components.rememberInrFormat
 fun GratuityCalculatorScreen(onBackClick: () -> Unit) {
     var lastSalary by rememberSaveable { mutableDoubleStateOf(50000.0) }
     var yearsOfService by rememberSaveable { mutableDoubleStateOf(10.0) }
+
+    LearnPresetEffect(calculatorId = "gratuity") { inputs ->
+        inputs["salary"]?.let { lastSalary = it.coerceIn(10_000.0, 500_000.0) }
+        inputs["years"]?.let { yearsOfService = it.coerceIn(1.0, 40.0) }
+    }
     val results = remember(lastSalary, yearsOfService) {
         CalculatorLogic.calculateGratuity(lastSalary, yearsOfService)
     }

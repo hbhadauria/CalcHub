@@ -1,5 +1,6 @@
 package com.hsb.calchub.domain.logic.investment
 
+import com.hsb.calchub.domain.logic.FinancialMathHelpers
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -29,7 +30,8 @@ object RdCalculator {
         ) {
             return Triple(0.0, 0.0, 0.0)
         }
-        val months = (timePeriodYears * 12.0).roundToInt().coerceAtLeast(0)
+        val months = (timePeriodYears * 12.0).roundToInt()
+            .coerceIn(0, FinancialMathHelpers.MAX_SIMULATION_YEARS * 12)
         if (months == 0) {
             return Triple(0.0, 0.0, 0.0)
         }
@@ -42,9 +44,10 @@ object RdCalculator {
             for (k in 1..months) {
                 maturity += monthlyDeposit * (1.0 + r / 4.0).pow(4.0 * k / 12.0)
             }
+            if (!maturity.isFinite()) return Triple(0.0, 0.0, 0.0)
             maturity
         }
-        val estimatedReturns = totalValue - investedAmount
+        val estimatedReturns = (totalValue - investedAmount).coerceAtLeast(0.0)
         return Triple(investedAmount, estimatedReturns, totalValue)
     }
 }
