@@ -1,5 +1,6 @@
 package com.hsb.calchub.domain.logic.loan
 
+import com.hsb.calchub.domain.logic.FinancialMathHelpers
 import kotlin.math.abs
 import kotlin.math.pow
 
@@ -83,14 +84,18 @@ object BuyVsRentCalculator {
             investPortfolio = (investPortfolio * (1.0 + monthlySipRate) + monthlySurplus).coerceAtLeast(0.0)
         }
 
+        val safeBuyNet = FinancialMathHelpers.safeFinite(buyNetWealth)
+        val safeRentNet = FinancialMathHelpers.safeFinite(investPortfolio)
+        val safeFutureProp = FinancialMathHelpers.safeFinite(futurePropertyValue)
+        val safeRentPaid = FinancialMathHelpers.safeFinite(totalRentPaid)
         return BuyVsRentResult(
-            buyNetWealth = buyNetWealth,
-            rentInvestNetWealth = investPortfolio,
-            monthlyEmi = monthlyEmi,
-            futurePropertyValue = futurePropertyValue,
-            totalRentPaid = totalRentPaid,
-            wealthDifference = abs(buyNetWealth - investPortfolio),
-            isBuyingBetter = buyNetWealth >= investPortfolio
+            buyNetWealth = safeBuyNet,
+            rentInvestNetWealth = safeRentNet,
+            monthlyEmi = FinancialMathHelpers.safeFinite(monthlyEmi),
+            futurePropertyValue = safeFutureProp,
+            totalRentPaid = safeRentPaid,
+            wealthDifference = FinancialMathHelpers.safeFinite(abs(safeBuyNet - safeRentNet)),
+            isBuyingBetter = safeBuyNet >= safeRentNet
         )
     }
 }

@@ -1,5 +1,7 @@
 package com.hsb.calchub.domain.logic.investment
 
+import com.hsb.calchub.domain.logic.FinancialMathHelpers
+
 /**
  * Result breakdown for Step-Up SIP compounding projection.
  */
@@ -41,6 +43,7 @@ object StepUpSipCalculator {
             )
         }
 
+        val safeYears = years.coerceAtMost(FinancialMathHelpers.MAX_SIMULATION_YEARS)
         val monthlyRate = (annualReturnPct / 12.0 / 100.0).coerceAtLeast(0.0)
         val stepUpMultiplier = 1.0 + annualStepUpPct.coerceAtLeast(0.0) / 100.0
         var currentMonthly = initialMonthly
@@ -48,14 +51,19 @@ object StepUpSipCalculator {
         var corpus = 0.0
         val points = mutableListOf(0.0 to 0.0)
 
-        for (yr in 1..years) {
+        for (yr in 1..safeYears) {
             for (m in 1..12) {
                 totalInvested += currentMonthly
-                corpus = (corpus + currentMonthly) * (1.0 + monthlyRate)
+                val next = (corpus + currentMonthly) * (1.0 + monthlyRate)
+                if (!next.isFinite()) {
+                    return StepUpProjection(0.0, 0.0, 0.0, listOf(0.0 to 0.0), 0.0)
+                }
+                corpus = next
             }
             points.add(totalInvested to corpus)
-            if (yr < years) {
-                currentMonthly *= stepUpMultiplier
+            if (yr < safeYears) {
+                val nextMonthly = currentMonthly * stepUpMultiplier
+                if (nextMonthly.isFinite()) currentMonthly = nextMonthly
             }
         }
 

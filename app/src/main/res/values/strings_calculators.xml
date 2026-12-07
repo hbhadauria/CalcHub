@@ -325,7 +325,7 @@
 
     <string name="xirr_title">XIRR Calculator</string>
     <string name="xirr_profit">Profit</string>
-    <string name="xirr_return_pct" formatted="false">Return %</string>
+    <string name="xirr_return_pct" formatted="false">Absolute Return %</string>
     <string name="xirr_cashflows">Cashflows</string>
     <string name="xirr_inv_1">Investment 1</string>
     <string name="xirr_inv_2">Investment 2</string>

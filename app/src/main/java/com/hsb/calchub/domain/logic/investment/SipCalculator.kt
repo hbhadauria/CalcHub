@@ -1,6 +1,6 @@
 package com.hsb.calchub.domain.logic.investment
 
-import kotlin.math.pow
+import com.hsb.calchub.domain.logic.FinancialMathHelpers
 
 /**
  * Calculator logic for Systematic Investment Plan (SIP).
@@ -34,9 +34,14 @@ object SipCalculator {
             investedAmount
         } else {
             val i = expectedReturnRate / 12.0 / 100.0
-            monthlyInvestment * ((1.0 + i).pow(n) - 1.0) / i * (1.0 + i)
+            val factor = FinancialMathHelpers.annuityDueFactor(i, n)
+            if (!factor.isFinite()) return Triple(0.0, 0.0, 0.0)
+            monthlyInvestment * factor
         }
-        val estimatedReturns = totalValue - investedAmount
+        val estimatedReturns = (totalValue - investedAmount).coerceAtLeast(0.0)
+        if (!investedAmount.isFinite() || !totalValue.isFinite() || !estimatedReturns.isFinite()) {
+            return Triple(0.0, 0.0, 0.0)
+        }
         return Triple(investedAmount, estimatedReturns, totalValue)
     }
 }

@@ -1,6 +1,6 @@
 package com.hsb.calchub.domain.logic.loan
 
-import kotlin.math.pow
+import com.hsb.calchub.domain.logic.FinancialMathHelpers
 
 /**
  * Calculator logic for EMI (Equated Monthly Installment).
@@ -29,14 +29,14 @@ object EmiCalculator {
             return Triple(0.0, 0.0, 0.0)
         }
         val n = tenureYears * 12.0
-        val emi = if (interestRate == 0.0) {
-            loanAmount / n
-        } else {
-            val r = interestRate / 12.0 / 100.0
-            (loanAmount * r * (1.0 + r).pow(n)) / ((1.0 + r).pow(n) - 1.0)
-        }
+        if (!n.isFinite() || n <= 0.0) return Triple(0.0, 0.0, 0.0)
+        val r = interestRate / 12.0 / 100.0
+        val emi = FinancialMathHelpers.computeStableEmi(loanAmount, r, n)
         val totalAmountPayable = emi * n
-        val totalInterest = totalAmountPayable - loanAmount
+        val totalInterest = (totalAmountPayable - loanAmount).coerceAtLeast(0.0)
+        if (!emi.isFinite() || !totalAmountPayable.isFinite() || !totalInterest.isFinite()) {
+            return Triple(0.0, 0.0, 0.0)
+        }
         return Triple(emi, totalInterest, totalAmountPayable)
     }
 }

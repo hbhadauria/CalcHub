@@ -1,5 +1,6 @@
 package com.hsb.calchub.domain.logic.investment
 
+import com.hsb.calchub.domain.logic.FinancialMathHelpers
 import kotlin.math.roundToInt
 
 /**
@@ -35,19 +36,26 @@ object SwpCalculator {
         }
 
         val r = expectedReturnRate / 12.0 / 100.0
-        val months = (timePeriodYears * 12.0).roundToInt().coerceAtLeast(0)
+        val months = (timePeriodYears * 12.0).roundToInt()
+            .coerceIn(0, FinancialMathHelpers.MAX_SIMULATION_YEARS * 12)
 
         var balance = safeInvestment
         var totalWithdrawn = 0.0
 
         for (month in 1..months) {
             if (balance <= 0.0) break
-            balance *= (1.0 + r)
+            val grown = balance * (1.0 + r)
+            if (!grown.isFinite()) break
+            balance = grown
             val actualWithdrawal = minOf(withdrawalPerMonth, balance)
             balance -= actualWithdrawal
             totalWithdrawn += actualWithdrawal
         }
 
-        return Triple(safeInvestment, totalWithdrawn, balance.coerceAtLeast(0.0))
+        return Triple(
+            safeInvestment,
+            FinancialMathHelpers.safeFinite(totalWithdrawn),
+            FinancialMathHelpers.safeFinite(balance.coerceAtLeast(0.0))
+        )
     }
 }

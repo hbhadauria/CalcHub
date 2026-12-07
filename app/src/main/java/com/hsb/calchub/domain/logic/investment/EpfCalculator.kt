@@ -1,5 +1,6 @@
 package com.hsb.calchub.domain.logic.investment
 
+import com.hsb.calchub.domain.logic.FinancialMathHelpers
 import kotlin.math.roundToInt
 
 /**
@@ -29,7 +30,8 @@ object EpfCalculator {
             return Triple(0.0, 0.0, 0.0)
         }
 
-        val totalMonths = (timePeriodYears * 12.0).roundToInt().coerceAtLeast(0)
+        val totalMonths = (timePeriodYears * 12.0).roundToInt()
+            .coerceIn(0, FinancialMathHelpers.MAX_SIMULATION_YEARS * 12)
         if (totalMonths == 0) {
             return Triple(0.0, 0.0, 0.0)
         }
@@ -49,10 +51,14 @@ object EpfCalculator {
                 balance += accruedYearInterest
                 accruedYearInterest = 0.0
             }
+            if (!balance.isFinite() || !accruedYearInterest.isFinite()) {
+                return Triple(0.0, 0.0, 0.0)
+            }
         }
         balance += accruedYearInterest
+        if (!balance.isFinite()) return Triple(0.0, 0.0, 0.0)
 
-        val estimatedReturns = balance - investedAmount
+        val estimatedReturns = (balance - investedAmount).coerceAtLeast(0.0)
         return Triple(investedAmount, estimatedReturns, balance)
     }
 }

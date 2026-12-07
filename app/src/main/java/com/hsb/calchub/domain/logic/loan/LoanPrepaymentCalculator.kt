@@ -1,5 +1,6 @@
 package com.hsb.calchub.domain.logic.loan
 
+import com.hsb.calchub.domain.logic.FinancialMathHelpers
 import kotlin.math.roundToInt
 
 /**
@@ -40,7 +41,8 @@ object LoanPrepaymentCalculator {
         }
 
         val (baseEmi, baseTotalInterest, _) = EmiCalculator.calculate(loanAmount, interestRate, tenureYears)
-        val baseMonths = (tenureYears * 12.0).roundToInt().coerceAtLeast(1)
+        val baseMonths = (tenureYears * 12.0).roundToInt()
+            .coerceIn(1, FinancialMathHelpers.MAX_SIMULATION_YEARS * 12)
         val r = interestRate / 12.0 / 100.0
         val lumpMonth = lumpSumAtMonth.coerceAtLeast(1)
 

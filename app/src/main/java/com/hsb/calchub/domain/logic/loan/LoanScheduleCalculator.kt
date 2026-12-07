@@ -1,5 +1,7 @@
 package com.hsb.calchub.domain.logic.loan
 
+import com.hsb.calchub.domain.logic.FinancialMathHelpers
+
 /**
  * Yearly amortization summary used by the standard EMI chart.
  */
@@ -32,16 +34,18 @@ object LoanScheduleCalculator {
         monthlyEmi: Double
     ): AmortizationSummary {
         if (!principal.isFinite() || !annualInterestRate.isFinite() || !monthlyEmi.isFinite() ||
-            principal <= 0.0 || tenureYears <= 0 || monthlyEmi <= 0.0
+            principal <= 0.0 || tenureYears <= 0 || monthlyEmi <= 0.0 || annualInterestRate < 0.0
         ) {
             return AmortizationSummary(yearlyBreakdown = emptyList(), crossoverYear = 0)
         }
-        val r = (annualInterestRate / 12.0 / 100.0).coerceAtLeast(0.0)
+        val safeYears = tenureYears.coerceAtMost(FinancialMathHelpers.MAX_SIMULATION_YEARS)
+        val r = annualInterestRate / 12.0 / 100.0
         var balance = principal
         val yearly = mutableListOf<Pair<Double, Double>>()
-        var crossover = tenureYears
+        var crossover = 0
 
-        for (yr in 1..tenureYears) {
+        for (yr in 1..safeYears) {
+            if (balance <= 0.0) break
             var yrPrin = 0.0
             var yrIntr = 0.0
             for (m in 1..12) {
@@ -52,9 +56,11 @@ object LoanScheduleCalculator {
                 yrIntr += intr
                 balance -= prin
             }
-            yearly.add(yrPrin to yrIntr)
-            if (crossover == tenureYears && yrPrin > yrIntr) {
-                crossover = yr
+            if (yrPrin > 0.0 || yrIntr > 0.0) {
+                yearly.add(yrPrin to yrIntr)
+                if (crossover == 0 && yrPrin > yrIntr) {
+                    crossover = yearly.size
+                }
             }
         }
 
@@ -72,7 +78,7 @@ object LoanScheduleCalculator {
         extraEmiEachYear: Boolean
     ): HomeLoanSchedule {
         if (!principal.isFinite() || !annualRate.isFinite() || !monthlyEmi.isFinite() ||
-            principal <= 0.0 || tenureYears <= 0 || monthlyEmi <= 0.0
+            principal <= 0.0 || tenureYears <= 0 || monthlyEmi <= 0.0 || annualRate < 0.0
         ) {
             return HomeLoanSchedule(
                 yearlyBreakdown = emptyList(),
@@ -81,19 +87,20 @@ object LoanScheduleCalculator {
                 totalMonths = 0
             )
         }
-        val maxMonths = tenureYears * 12
-        val r = (annualRate / 12.0 / 100.0).coerceAtLeast(0.0)
+        val safeYears = tenureYears.coerceAtMost(FinancialMathHelpers.MAX_SIMULATION_YEARS)
+        val maxMonths = safeYears * 12
+        val r = annualRate / 12.0 / 100.0
         var balance = principal
         var cumInterest = 0.0
         var monthsUsed = 0
         val yearly = mutableListOf<Pair<Double, Double>>()
-        var crossover = tenureYears
+        var crossover = 0
 
         var yrPrin = 0.0
         var yrIntr = 0.0
 
         for (m in 1..maxMonths) {
-            if (balance <= 0.01) break
+            if (balance <= 0.0) break
             monthsUsed = m
             val intr = balance * r
             val baseDue = (monthlyEmi - intr).coerceAtLeast(0.0)
@@ -107,11 +114,12 @@ object LoanScheduleCalculator {
             if (m % 12 == 0 || balance <= 0.01 || m == maxMonths) {
                 yearly.add(yrPrin to yrIntr)
                 val yrIdx = yearly.size
-                if (crossover == tenureYears && yrPrin > yrIntr) {
+                if (crossover == 0 && yrPrin > yrIntr) {
                     crossover = yrIdx
                 }
                 yrPrin = 0.0
                 yrIntr = 0.0
+                if (balance <= 0.01) break
             }
         }
 

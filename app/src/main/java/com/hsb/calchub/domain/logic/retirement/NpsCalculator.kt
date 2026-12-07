@@ -1,6 +1,6 @@
 package com.hsb.calchub.domain.logic.retirement
 
-import kotlin.math.pow
+import com.hsb.calchub.domain.logic.FinancialMathHelpers
 
 /**
  * Calculator logic for National Pension System (NPS).
@@ -27,7 +27,8 @@ object NpsCalculator {
     ): Triple<Double, Double, Double> {
         if (!monthlyContribution.isFinite() || !expectedReturnRate.isFinite() ||
             !currentAge.isFinite() || !retirementAge.isFinite() ||
-            monthlyContribution <= 0.0 || retirementAge <= currentAge || expectedReturnRate < 0.0
+            monthlyContribution <= 0.0 || currentAge < 0.0 || retirementAge <= currentAge ||
+            expectedReturnRate < 0.0
         ) {
             return Triple(0.0, 0.0, 0.0)
         }
@@ -38,9 +39,14 @@ object NpsCalculator {
             investedAmount
         } else {
             val i = expectedReturnRate / 12.0 / 100.0
-            monthlyContribution * ((1.0 + i).pow(n) - 1.0) / i * (1.0 + i)
+            val factor = FinancialMathHelpers.annuityDueFactor(i, n)
+            if (!factor.isFinite()) return Triple(0.0, 0.0, 0.0)
+            monthlyContribution * factor
         }
-        val estimatedReturns = totalValue - investedAmount
+        val estimatedReturns = (totalValue - investedAmount).coerceAtLeast(0.0)
+        if (!investedAmount.isFinite() || !totalValue.isFinite() || !estimatedReturns.isFinite()) {
+            return Triple(0.0, 0.0, 0.0)
+        }
         return Triple(investedAmount, estimatedReturns, totalValue)
     }
 }

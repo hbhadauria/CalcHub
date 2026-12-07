@@ -1,5 +1,6 @@
 package com.hsb.calchub.domain.logic.investment
 
+import com.hsb.calchub.domain.logic.FinancialMathHelpers
 import kotlin.math.pow
 
 /**
@@ -39,20 +40,28 @@ object GoalSipCalculator {
         } else {
             targetCorpus
         }
+        if (!adjustedTarget.isFinite()) return GoalSipResult(0.0, 0.0, 0.0, 0.0)
 
         val n = timePeriodYears * 12.0
+        if (!n.isFinite() || n <= 0.0) return GoalSipResult(0.0, 0.0, 0.0, 0.0)
         val requiredSip = if (expectedReturnRate == 0.0) {
             adjustedTarget / n
         } else {
             val i = expectedReturnRate / 12.0 / 100.0
-            adjustedTarget / (((1.0 + i).pow(n) - 1.0) / i * (1.0 + i))
+            val factor = FinancialMathHelpers.annuityDueFactor(i, n)
+            when {
+                !factor.isFinite() -> 0.0
+                factor > 0.0 -> adjustedTarget / factor
+                else -> adjustedTarget / n
+            }
         }
 
-        val totalInvested = requiredSip * n
+        val safeSip = FinancialMathHelpers.safeFinite(requiredSip)
+        val totalInvested = FinancialMathHelpers.safeFinite(safeSip * n)
         val wealthGain = (adjustedTarget - totalInvested).coerceAtLeast(0.0)
 
         return GoalSipResult(
-            requiredMonthlySip = requiredSip,
+            requiredMonthlySip = safeSip,
             inflationAdjustedTarget = adjustedTarget,
             totalInvested = totalInvested,
             wealthGain = wealthGain
