@@ -34,6 +34,8 @@ jobs:
         include:
         - language: java-kotlin
           build-mode: manual
+        - language: actions
+          build-mode: none
 
     steps:
     - name: Checkout repository
@@ -52,6 +54,7 @@ jobs:
     # CodeQL's Kotlin extractor currently requires Kotlin < 2.2.30.
     # Keep compiler and bytecode targets aligned for this analysis-only build.
     - name: Use CodeQL-supported Kotlin version and bytecode target
+      if: matrix.language == 'java-kotlin'
       run: |
         sed -i \
           -e 's/kotlin = "2.4.21"/kotlin = "2.2.10"/' \
@@ -63,6 +66,7 @@ jobs:
         ! grep -Fq 'JVM_25' app/build.gradle.kts
 
     - name: Set up Temurin JDK 25
+      if: matrix.language == 'java-kotlin'
       uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
       with:
         distribution: 'temurin'
@@ -70,9 +74,11 @@ jobs:
         cache: 'gradle'
 
     - name: Grant execute permission for gradlew
+      if: matrix.language == 'java-kotlin'
       run: chmod +x gradlew
 
     - name: Build with Gradle
+      if: matrix.language == 'java-kotlin'
       run: ./gradlew assembleDebug
 
     - name: Perform CodeQL Analysis
