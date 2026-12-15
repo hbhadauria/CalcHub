@@ -4,6 +4,9 @@ All notable changes to CalcHub will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Outcome Summaries, Next Steps & Share Cards**: Added plain-language result summaries, connected next-step links, and offline image share cards
+
 ### Changed
 - **About Disclaimer**: Clarified independent educational disclaimer text in the app
 - **Calculator Test Coverage**: Expanded shared cross-platform test coverage across all 42 calculators

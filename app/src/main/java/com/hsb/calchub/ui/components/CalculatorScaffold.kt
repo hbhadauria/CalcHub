@@ -1,5 +1,6 @@
 package com.hsb.calchub.ui.components
 
+import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
 import androidx.annotation.StringRes
@@ -9,42 +10,59 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.hsb.calchub.R
 import com.hsb.calchub.data.repository.RecentCalculation
 import com.hsb.calchub.data.repository.SavedScenario
 import com.hsb.calchub.di.LocalAppContainer
+import com.hsb.calchub.domain.logic.VerdictAndChaining
+import com.hsb.calchub.domain.logic.VerdictCardData
 import com.hsb.calchub.domain.model.CalculatorCategory
 import com.hsb.calchub.domain.model.categoryForRoute
 import com.hsb.calchub.domain.model.findCalculatorByRoute
@@ -56,6 +74,11 @@ import kotlinx.coroutines.launch
  * Indicates whether the calculator screen is rendered inside the persistent two-pane tablet split.
  */
 val LocalIsTwoPaneLayout = staticCompositionLocalOf { false }
+
+/**
+ * Navigates to another calculator route when triggered from contextual next-step cards.
+ */
+val LocalNavigateToCalculator = staticCompositionLocalOf<(String) -> Unit> { {} }
 
 @StringRes
 fun CalculatorCategory.labelRes(): Int = when (this) {
@@ -86,6 +109,7 @@ fun CalculatorScaffold(
     subtitle: String? = null,
     onSaveScenario: (() -> Unit)? = null,
     shareSummary: String? = null,
+    verdictCardData: VerdictCardData? = null,
     content: @Composable (PaddingValues) -> Unit
 ) {
     val appContainer = LocalAppContainer.current
@@ -182,38 +206,11 @@ fun CalculatorScaffold(
                         onFavoriteClick = { favoritesRepository.toggleFavorite(calculatorId) },
                         showBackButton = !isTwoPane,
                         extraActions = {
-                            Surface(
-                                modifier = Modifier.size(48.dp),
-                                shape = CircleShape,
-                                color = tokens.surfaceLowest,
-                                border = BorderStroke(1.dp, tokens.cardBorder),
-                                onClick = {
-                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(
-                                            Intent.EXTRA_SUBJECT,
-                                            resources.getString(R.string.scaffold_share_subject, title)
-                                        )
-                                        putExtra(Intent.EXTRA_TEXT, resolvedShareText)
-                                    }
-                                    val chooser = Intent.createChooser(
-                                        shareIntent,
-                                        resources.getString(R.string.scaffold_share_chooser)
-                                    ).apply {
-                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    }
-                                    runCatching { context.startActivity(chooser) }
-                                }
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Share,
-                                        contentDescription = stringResource(R.string.scaffold_share_cd),
-                                        tint = tokens.inkPrimary,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
-                            }
+                            ShareScaffoldAction(
+                                title = title,
+                                resolvedShareText = resolvedShareText,
+                                verdictCardData = verdictCardData
+                            )
                             Surface(
                                 modifier = Modifier.size(48.dp),
                                 shape = CircleShape,
@@ -254,6 +251,9 @@ fun CalculatorScrollScaffold(
     verticalSpacing: Dp = 12.dp,
     bottomSpacerHeight: Dp = 16.dp,
     learnMetrics: Pair<Double, Double>? = null,
+    verdictHeadline: String? = null,
+    verdictCardData: VerdictCardData? = null,
+    chainInputs: Map<String, Double> = emptyMap(),
     content: @Composable ColumnScope.() -> Unit
 ) {
     CalculatorScaffold(
@@ -262,7 +262,8 @@ fun CalculatorScrollScaffold(
         calculatorId = calculatorId,
         subtitle = subtitle,
         onSaveScenario = onSaveScenario,
-        shareSummary = shareSummary
+        shareSummary = shareSummary,
+        verdictCardData = verdictCardData
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -278,9 +279,198 @@ fun CalculatorScrollScaffold(
                 metrics = learnMetrics,
                 onBackToLearn = onBackClick
             )
+            if (!verdictHeadline.isNullOrBlank()) {
+                VerdictHeadlineBanner(headline = verdictHeadline)
+            }
             content()
+            NextLogicalStepsSection(
+                calculatorId = calculatorId,
+                chainInputs = chainInputs
+            )
             InlineAhaInsightCard(calculatorId = calculatorId)
             Spacer(modifier = Modifier.height(bottomSpacerHeight))
+        }
+    }
+}
+
+private fun launchTextShare(
+    context: Context,
+    resources: Resources,
+    title: String,
+    text: String
+) {
+    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(
+            Intent.EXTRA_SUBJECT,
+            resources.getString(R.string.scaffold_share_subject, title)
+        )
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    val chooser = Intent.createChooser(
+        shareIntent,
+        resources.getString(R.string.scaffold_share_chooser)
+    ).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(chooser) }
+}
+
+@Composable
+private fun ShareScaffoldAction(
+    title: String,
+    resolvedShareText: String,
+    verdictCardData: VerdictCardData?
+) {
+    val tokens = LocalCalcHubTokens.current
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    Box {
+        Surface(
+            modifier = Modifier.size(48.dp),
+            shape = CircleShape,
+            color = tokens.surfaceLowest,
+            border = BorderStroke(1.dp, tokens.cardBorder),
+            onClick = {
+                if (verdictCardData != null) {
+                    menuExpanded = true
+                } else {
+                    launchTextShare(context, resources, title, resolvedShareText)
+                }
+            }
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Rounded.Share,
+                    contentDescription = stringResource(R.string.scaffold_share_cd),
+                    tint = tokens.inkPrimary,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+        }
+        if (verdictCardData != null) {
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.scaffold_share_verdict_png)) },
+                    onClick = {
+                        menuExpanded = false
+                        VerdictCardRenderer.shareCard(context, verdictCardData, tokens.skin)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.scaffold_share_text)) },
+                    onClick = {
+                        menuExpanded = false
+                        launchTextShare(context, resources, title, resolvedShareText)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VerdictHeadlineBanner(headline: String) {
+    val tokens = LocalCalcHubTokens.current
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(tokens.cardCornerRadius),
+        color = tokens.surfaceLow,
+        border = BorderStroke(1.dp, tokens.cardBorder)
+    ) {
+        Text(
+            text = headline,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = tokens.inkPrimary,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+        )
+    }
+}
+
+@Composable
+private fun NextLogicalStepsSection(
+    calculatorId: String,
+    chainInputs: Map<String, Double>
+) {
+    val steps = remember(calculatorId, chainInputs) {
+        VerdictAndChaining.chainedStepsFor(calculatorId, chainInputs)
+    }
+    if (steps.isEmpty()) return
+
+    val tokens = LocalCalcHubTokens.current
+    val navigateToCalculator = LocalNavigateToCalculator.current
+    val sessionStore = LocalAppContainer.current.learnSessionStore
+    val haptic = LocalHapticFeedback.current
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(tokens.cardCornerRadius),
+        color = tokens.surfaceLow,
+        border = BorderStroke(1.dp, tokens.cardBorder)
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.next_steps_section_title),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.8.sp,
+                color = tokens.inkMuted
+            )
+            steps.forEach { step ->
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(tokens.pillCornerRadius),
+                    color = tokens.surfaceLowest,
+                    border = BorderStroke(1.dp, tokens.cardBorder),
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        sessionStore.launchPreset(step.targetRoute, step.prefillInputs)
+                        navigateToCalculator(step.targetRoute)
+                    }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = step.title,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = tokens.inkPrimary
+                            )
+                            Text(
+                                text = step.subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = tokens.inkSecondary
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = stringResource(R.string.next_steps_open_cd, step.title),
+                            tint = tokens.accentPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
+import com.hsb.calchub.domain.logic.VerdictCardData
 import com.hsb.calchub.domain.logic.retirement.FireCalculator
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
@@ -91,6 +92,27 @@ fun FireCalculatorScreen(onBackClick: () -> Unit) {
         stringResource(R.string.fire_coast_gap, formatCompactINR(result.coastFireGap, currencyFormat))
     }
 
+    val compactFireNumber = remember(result.fireNumber) { formatCompactINR(result.fireNumber, currencyFormat) }
+    val compactCoastNumber = remember(result.coastFireNumber) { formatCompactINR(result.coastFireNumber, currencyFormat) }
+    val compactSip = remember(monthlySip) { formatCompactINR(monthlySip, currencyFormat) }
+    val verdictHeadline = remember(compactFireNumber, fireTimelineLabel) {
+        "Your FIRE target is $compactFireNumber — $fireTimelineLabel to financial independence."
+    }
+    val verdictCardData = remember(verdictHeadline, compactFireNumber, fireTimelineLabel, compactCoastNumber, compactSip) {
+        VerdictCardData(
+            calculatorTitle = resources.getString(R.string.fire_title),
+            categoryLabel = "Retirement",
+            verdictHeadline = verdictHeadline,
+            primaryLabel = resources.getString(R.string.fire_target_corpus),
+            primaryValue = compactFireNumber,
+            kpis = listOf(
+                resources.getString(R.string.fire_time_to_fire) to fireTimelineLabel,
+                resources.getString(R.string.fire_coast_target) to compactCoastNumber,
+                resources.getString(R.string.fire_monthly_sip) to compactSip
+            )
+        )
+    }
+
     val shareSummary = remember(monthlyExpenses, currentCorpus, monthlySip, result, fireTimelineLabel, coastStatusLabel, resources) {
         resources.getString(
             R.string.fire_share_body,
@@ -107,7 +129,13 @@ fun FireCalculatorScreen(onBackClick: () -> Unit) {
         onBackClick = onBackClick,
         calculatorId = "fire",
         shareSummary = shareSummary,
-        learnMetrics = result.fireNumber to 0.0
+        learnMetrics = result.fireNumber to 0.0,
+        verdictHeadline = verdictHeadline,
+        verdictCardData = verdictCardData,
+        chainInputs = mapOf(
+            "primary" to result.fireNumber,
+            "rate" to expectedReturnPct
+        )
     ) {
         val tokens = LocalCalcHubTokens.current
         CalcHubCard(modifier = Modifier.fillMaxWidth(), useGradientBorder = true) {

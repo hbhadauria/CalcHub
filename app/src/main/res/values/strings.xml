@@ -121,6 +121,12 @@
     <string name="scaffold_share_subject">%1$s — CalcHub</string>
     <string name="scaffold_share_chooser">Share calculation</string>
     <string name="scaffold_share_cd">Share calculation summary</string>
+    <string name="scaffold_share_verdict_png">Share Verdict Card (PNG)</string>
+    <string name="scaffold_share_text">Share Text Summary</string>
+    <string name="verdict_share_subject">%1$s Verdict Card — CalcHub</string>
+    <string name="verdict_share_chooser">Share verdict card</string>
+    <string name="next_steps_section_title">NEXT LOGICAL STEP</string>
+    <string name="next_steps_open_cd">Open %1$s</string>
     <string name="scaffold_save_to_vault_cd">Save scenario to Vault</string>
     <string name="search_placeholder_default">Search 40+ calculators (SIP, Tax, EMI…)</string>
     <string name="search_icon_cd">Search</string>

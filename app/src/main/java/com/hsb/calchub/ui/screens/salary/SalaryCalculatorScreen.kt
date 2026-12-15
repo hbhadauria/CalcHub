@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hsb.calchub.R
 import com.hsb.calchub.domain.logic.CalculatorLogic
+import com.hsb.calchub.domain.logic.VerdictCardData
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.DonutChartData
@@ -79,6 +80,50 @@ fun SalaryCalculatorScreen(onBackClick: () -> Unit) {
     }
 
     val currencyFormat = rememberInrFormat()
+    val compactCtc = remember(ctcResult.annualCtc) { formatCompactINR(ctcResult.annualCtc, currencyFormat) }
+    val compactMonthlyInHand = remember(ctcResult.monthlyInHand) { formatCompactINR(ctcResult.monthlyInHand, currencyFormat) }
+    val compactAnnualInHand = remember(ctcResult.annualInHand) { formatCompactINR(ctcResult.annualInHand, currencyFormat) }
+    val compactMonthlyTax = remember(ctcResult.monthlyIncomeTax) { formatCompactINR(ctcResult.monthlyIncomeTax, currencyFormat) }
+    val verdictHeadline = remember(compactMonthlyInHand, compactCtc, mode, customResults) {
+        if (mode == SalaryModeOption.CTC) {
+            "Estimated monthly take-home is $compactMonthlyInHand from a $compactCtc annual CTC."
+        } else {
+            "Net monthly take-home is ${formatCompactINR(customResults.third, currencyFormat)}."
+        }
+    }
+    val verdictCardData = remember(
+        verdictHeadline,
+        mode,
+        compactMonthlyInHand,
+        compactMonthlyTax,
+        compactAnnualInHand,
+        customResults
+    ) {
+        val primaryVal = if (mode == SalaryModeOption.CTC) {
+            compactMonthlyInHand
+        } else {
+            formatCompactINR(customResults.third, currencyFormat)
+        }
+        VerdictCardData(
+            calculatorTitle = resources.getString(R.string.salary_title),
+            categoryLabel = "Tax",
+            verdictHeadline = verdictHeadline,
+            primaryLabel = resources.getString(R.string.salary_monthly_in_hand),
+            primaryValue = primaryVal,
+            kpis = if (mode == SalaryModeOption.CTC) {
+                listOf(
+                    resources.getString(R.string.salary_annual_take_home) to compactAnnualInHand,
+                    resources.getString(R.string.salary_income_tax_mo) to compactMonthlyTax,
+                    resources.getString(R.string.salary_employee_pf) to formatCompactINR(ctcResult.monthlyPf, currencyFormat)
+                )
+            } else {
+                listOf(
+                    resources.getString(R.string.salary_monthly_gross) to formatCompactINR(customResults.first, currencyFormat),
+                    resources.getString(R.string.salary_total_deductions) to formatCompactINR(customResults.second, currencyFormat)
+                )
+            }
+        )
+    }
 
     val shareSummary = remember(mode, ctcResult, customResults, resources) {
         if (mode == SalaryModeOption.CTC) {
@@ -106,7 +151,13 @@ fun SalaryCalculatorScreen(onBackClick: () -> Unit) {
         title = stringResource(R.string.salary_title),
         onBackClick = onBackClick,
         calculatorId = "salary",
-        shareSummary = shareSummary
+        shareSummary = shareSummary,
+        verdictHeadline = verdictHeadline,
+        verdictCardData = verdictCardData,
+        chainInputs = mapOf(
+            "ctc" to annualCtc,
+            "primary" to if (mode == SalaryModeOption.CTC) ctcResult.monthlyInHand else customResults.third
+        )
     ) {
         val tokens = LocalCalcHubTokens.current
         val ctcLabel = stringResource(SalaryModeOption.CTC.labelRes)
