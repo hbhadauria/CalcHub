@@ -4,6 +4,12 @@ All notable changes to CalcHub will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- **About Disclaimer**: Clarified independent educational disclaimer text in the app
+
+### Fixed
+- **Resource Cleanup**: Improved image resource cleanup when exporting share cards
+
 ## [3.2.0] - 2026-12-07
 
 ### Added

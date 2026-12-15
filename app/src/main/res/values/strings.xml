@@ -188,7 +188,7 @@
     <string name="about_title">About CalcHub</string>
     <string name="about_version_badge">v%1$s</string>
     <string name="about_body" formatted="false">100% offline financial toolkit built for privacy with zero ads or tracking. Open-source under the MIT license.</string>
-    <string name="about_disclaimer">Disclaimer: Estimates are for planning and educational purposes. Verify tax, bank, and scheme rules before investing.</string>
+    <string name="about_disclaimer">Disclaimer: Independent educational calculator — not affiliated with or endorsed by any government agency. Estimates are for planning only; verify tax, bank, and scheme rules independently.</string>
     <string name="about_rate_app">Rate App</string>
 
     <!-- Shared financial labels (de-duplicated across calculators) -->
