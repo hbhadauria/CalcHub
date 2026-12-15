@@ -1,11 +1,19 @@
 package com.hsb.calchub.data.repository
 
 import android.content.Context
-import android.content.SharedPreferences
 import androidx.compose.runtime.Immutable
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -29,43 +37,48 @@ data class SavedScenario(
 )
 
 /**
- * Offline persistence for the Home "Continue" banner and Tools Vault saved scenarios.
+ * Offline persistence for the Home "Continue" banner and Tools Vault saved scenarios via DataStore.
  */
 class UserDataRepository(context: Context) {
-    private val prefs: SharedPreferences =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val dataStore: DataStore<Preferences> = context.applicationContext.userDataStore
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val writeMutex = Mutex()
+    @Volatile
+    private var lastWriteJob: Job? = null
 
-    private val _lastUsed = MutableStateFlow(readLastUsed())
+    private val initialSnapshot = dataStore.readInitialSnapshot()
+
+    private val _lastUsed = MutableStateFlow(readLastUsed(initialSnapshot))
     val lastUsed: StateFlow<RecentCalculation> = _lastUsed.asStateFlow()
 
-    private val _savedScenarios = MutableStateFlow(readSavedScenarios())
+    private val _savedScenarios = MutableStateFlow(readSavedScenarios(initialSnapshot))
     val savedScenarios: StateFlow<List<SavedScenario>> = _savedScenarios.asStateFlow()
 
-    private val _selectedToolsTab = MutableStateFlow(prefs.getInt(KEY_TOOLS_TAB, 0).coerceIn(0, 3))
+    private val _selectedToolsTab = MutableStateFlow((initialSnapshot[KEY_TOOLS_TAB] ?: 0).coerceIn(0, 3))
     val selectedToolsTab: StateFlow<Int> = _selectedToolsTab.asStateFlow()
 
     fun setSelectedToolsTab(index: Int) {
         val clamped = index.coerceIn(0, 3)
         if (_selectedToolsTab.value == clamped) return
         _selectedToolsTab.value = clamped
-        prefs.edit().putInt(KEY_TOOLS_TAB, clamped).apply()
+        lastWriteJob = launchOrderedEdit(ioScope, writeMutex, dataStore) { prefs ->
+            prefs[KEY_TOOLS_TAB] = clamped
+        }
     }
 
-    private fun readLastUsed(): RecentCalculation {
-        val route = prefs.getString(KEY_LAST_ROUTE, null) ?: return RecentCalculation()
+    private fun readLastUsed(snapshot: Preferences): RecentCalculation {
+        val route = snapshot[KEY_LAST_ROUTE] ?: return RecentCalculation()
         return RecentCalculation(
             route = route,
-            calculatorName = prefs.getString(KEY_LAST_NAME, "SIP") ?: "SIP",
-            paramsSummary = prefs.getString(KEY_LAST_PARAMS, DEFAULT_LAST_PARAMS)
-                ?: DEFAULT_LAST_PARAMS,
-            formattedValue = prefs.getString(KEY_LAST_VALUE, DEFAULT_LAST_VALUE) ?: DEFAULT_LAST_VALUE,
-            secondarySummary = prefs.getString(KEY_LAST_SUB, DEFAULT_LAST_SUB)
-                ?: DEFAULT_LAST_SUB
+            calculatorName = snapshot[KEY_LAST_NAME] ?: "SIP",
+            paramsSummary = snapshot[KEY_LAST_PARAMS] ?: DEFAULT_LAST_PARAMS,
+            formattedValue = snapshot[KEY_LAST_VALUE] ?: DEFAULT_LAST_VALUE,
+            secondarySummary = snapshot[KEY_LAST_SUB] ?: DEFAULT_LAST_SUB
         )
     }
 
-    private fun readSavedScenarios(): List<SavedScenario> {
-        val raw = prefs.getString(KEY_VAULT, null) ?: return DEFAULT_SCENARIOS
+    private fun readSavedScenarios(snapshot: Preferences): List<SavedScenario> {
+        val raw = snapshot[KEY_VAULT] ?: return DEFAULT_SCENARIOS
         return try {
             val array = JSONArray(raw)
             buildList {
@@ -91,13 +104,13 @@ class UserDataRepository(context: Context) {
     fun updateLastUsed(recent: RecentCalculation) {
         if (_lastUsed.value == recent) return
         _lastUsed.value = recent
-        prefs.edit()
-            .putString(KEY_LAST_ROUTE, recent.route)
-            .putString(KEY_LAST_NAME, recent.calculatorName)
-            .putString(KEY_LAST_PARAMS, recent.paramsSummary)
-            .putString(KEY_LAST_VALUE, recent.formattedValue)
-            .putString(KEY_LAST_SUB, recent.secondarySummary)
-            .apply()
+        lastWriteJob = launchOrderedEdit(ioScope, writeMutex, dataStore) { prefs ->
+            prefs[KEY_LAST_ROUTE] = recent.route
+            prefs[KEY_LAST_NAME] = recent.calculatorName
+            prefs[KEY_LAST_PARAMS] = recent.paramsSummary
+            prefs[KEY_LAST_VALUE] = recent.formattedValue
+            prefs[KEY_LAST_SUB] = recent.secondarySummary
+        }
     }
 
     fun saveScenario(scenario: SavedScenario) {
@@ -131,7 +144,14 @@ class UserDataRepository(context: Context) {
                 }
             )
         }
-        prefs.edit().putString(KEY_VAULT, arr.toString()).apply()
+        val serialized = arr.toString()
+        lastWriteJob = launchOrderedEdit(ioScope, writeMutex, dataStore) { prefs ->
+            prefs[KEY_VAULT] = serialized
+        }
+    }
+
+    internal suspend fun awaitPendingWrites() {
+        lastWriteJob?.join()
     }
 
     private fun parseScenarioInputs(obj: JSONObject?): Map<String, Double> {
@@ -161,13 +181,13 @@ class UserDataRepository(context: Context) {
 
     companion object {
         const val PREFS_NAME = "calc_user_data"
-        private const val KEY_LAST_ROUTE = "last_route"
-        private const val KEY_LAST_NAME = "last_name"
-        private const val KEY_LAST_PARAMS = "last_params"
-        private const val KEY_LAST_VALUE = "last_value"
-        private const val KEY_LAST_SUB = "last_sub"
-        private const val KEY_VAULT = "saved_scenarios_json"
-        private const val KEY_TOOLS_TAB = "selected_tools_tab"
+        private val KEY_LAST_ROUTE = stringPreferencesKey("last_route")
+        private val KEY_LAST_NAME = stringPreferencesKey("last_name")
+        private val KEY_LAST_PARAMS = stringPreferencesKey("last_params")
+        private val KEY_LAST_VALUE = stringPreferencesKey("last_value")
+        private val KEY_LAST_SUB = stringPreferencesKey("last_sub")
+        private val KEY_VAULT = stringPreferencesKey("saved_scenarios_json")
+        private val KEY_TOOLS_TAB = intPreferencesKey("selected_tools_tab")
         private const val KEY_JSON_INPUTS = "inputs"
         const val DEFAULT_LAST_PARAMS = "₹10,000/mo · 15 yrs · 12%"
         const val DEFAULT_LAST_VALUE = "₹50.46 L"

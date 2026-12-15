@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -30,18 +31,23 @@ class FavoritesRepositoryTest {
         context = ApplicationProvider.getApplicationContext()
         // Clear any existing instance
         clearSingleton()
+        runBlocking { CalcHubDataStores.clearExisting(context) }
         // Clear SharedPreferences
-        context.getSharedPreferences("calc_favorites", Context.MODE_PRIVATE)
+        context.getSharedPreferences(FavoritesRepository.PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .clear()
             .commit()
         repository = FavoritesRepository(context)
-        prefs = context.getSharedPreferences("calc_favorites", Context.MODE_PRIVATE)
+        prefs = context.getSharedPreferences(FavoritesRepository.PREFS_NAME, Context.MODE_PRIVATE)
     }
 
     @After
     fun tearDown() {
-        // Clear SharedPreferences after each test
+        // Clear storage after each test
+        runBlocking {
+            repository.awaitPendingWrites()
+            CalcHubDataStores.clearExisting(context)
+        }
         prefs.edit().clear().commit()
         clearSingleton()
     }
@@ -124,31 +130,32 @@ class FavoritesRepositoryTest {
     }
 
     @Test
-    fun `favorites should persist in SharedPreferences`() {
+    fun `favorites should persist across repository instances via DataStore`() = runTest {
         val calculatorId = "sip"
-        
+
         repository.toggleFavorite(calculatorId)
-        
-        // Verify it's saved in SharedPreferences
-        val savedFavorites = prefs.getStringSet("favorite_ids", emptySet())
-        assertNotNull(savedFavorites)
-        assertTrue(savedFavorites!!.contains(calculatorId))
+        repository.awaitPendingWrites()
+
+        clearSingleton()
+        val newRepository = FavoritesRepository(context)
+        val savedFavorites = newRepository.favorites.first()
+        assertTrue(savedFavorites.contains(calculatorId))
+        assertTrue(newRepository.isFavorite(calculatorId))
     }
 
     @Test
-    fun `favorites should be loaded from SharedPreferences on init`() {
-        val calculatorId = "sip"
-        
-        // Manually save to SharedPreferences
-        prefs.edit()
-            .putStringSet("favorite_ids", setOf(calculatorId))
-            .commit()
-        
-        // Create new repository instance
+    fun `multiple toggled favorites persist cleanly on reload`() = runTest {
+        val calc1 = "sip"
+        val calc2 = "emi"
+
+        repository.toggleFavorite(calc1)
+        repository.toggleFavorite(calc2)
+        repository.awaitPendingWrites()
+
         clearSingleton()
         val newRepository = FavoritesRepository(context)
-        
-        assertTrue(newRepository.isFavorite(calculatorId))
+        assertTrue(newRepository.isFavorite(calc1))
+        assertTrue(newRepository.isFavorite(calc2))
     }
 
     @Test
@@ -207,13 +214,14 @@ class FavoritesRepositoryTest {
     }
 
     @Test
-    fun `empty SharedPreferences should return empty set`() = runTest {
-        // Ensure SharedPreferences is empty
-        prefs.edit().clear().commit()
-        
+    fun `cleared DataStore should return empty set`() = runTest {
+        repository.toggleFavorite("sip")
+        repository.awaitPendingWrites()
+        CalcHubDataStores.clearExisting(context)
+
         clearSingleton()
         val newRepository = FavoritesRepository(context)
-        
+
         val favorites = newRepository.favorites.first()
         assertTrue(favorites.isEmpty())
     }

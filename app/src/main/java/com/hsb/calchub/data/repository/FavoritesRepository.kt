@@ -1,46 +1,56 @@
 package com.hsb.calchub.data.repository
 
 import android.content.Context
-import android.content.SharedPreferences
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
 
 /**
  * Repository for managing Favorite Calculators.
- * Persists and retrieves favorite calculator IDs using SharedPreferences.
+ * Persists and retrieves favorite calculator IDs off the main thread via Jetpack DataStore.
  *
  * @property context The application context.
  */
 class FavoritesRepository(context: Context) {
-    private val prefs: SharedPreferences = context.getSharedPreferences("calc_favorites", Context.MODE_PRIVATE)
-    private val _favorites = MutableStateFlow<Set<String>>(getFavoritesFromPrefs())
-    
+    private val dataStore: DataStore<Preferences> = context.applicationContext.favoritesDataStore
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val writeMutex = Mutex()
+    @Volatile
+    private var lastWriteJob: Job? = null
+
+    private val _favorites = MutableStateFlow(readFavoritesSnapshot())
+
     /**
      * A [StateFlow] emitting the current set of favorite calculator IDs.
      */
     val favorites: StateFlow<Set<String>> = _favorites.asStateFlow()
 
-    private fun getFavoritesFromPrefs(): Set<String> {
-        return prefs.getStringSet("favorite_ids", emptySet()) ?: emptySet()
-    }
+    private fun readFavoritesSnapshot(): Set<String> =
+        dataStore.readInitialSnapshot()[KEY_FAVORITE_IDS]?.toSet() ?: emptySet()
 
     /**
      * Toggles the favorite status of a calculator.
      * If the ID exists, it's removed; otherwise, it's added.
-     * Persistence is handled automatically.
+     * Persistence is handled asynchronously in order via DataStore.
      *
      * @param calculatorId The unique ID of the calculator.
      */
     fun toggleFavorite(calculatorId: String) {
-        val current = _favorites.value.toMutableSet()
-        if (current.contains(calculatorId)) {
-            current.remove(calculatorId)
-        } else {
-            current.add(calculatorId)
+        val next = _favorites.value.toMutableSet().apply {
+            if (contains(calculatorId)) remove(calculatorId) else add(calculatorId)
+        }.toSet()
+        _favorites.value = next
+        lastWriteJob = launchOrderedEdit(ioScope, writeMutex, dataStore) { prefs ->
+            prefs[KEY_FAVORITE_IDS] = next
         }
-        _favorites.value = current
-        prefs.edit().putStringSet("favorite_ids", current).apply()
     }
 
     /**
@@ -53,7 +63,14 @@ class FavoritesRepository(context: Context) {
         return _favorites.value.contains(calculatorId)
     }
 
+    internal suspend fun awaitPendingWrites() {
+        lastWriteJob?.join()
+    }
+
     companion object {
+        const val PREFS_NAME = "calc_favorites"
+        private val KEY_FAVORITE_IDS = stringSetPreferencesKey("favorite_ids")
+
         @Volatile
         private var INSTANCE: FavoritesRepository? = null
 

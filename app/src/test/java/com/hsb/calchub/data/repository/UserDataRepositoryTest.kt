@@ -1,6 +1,8 @@
 package com.hsb.calchub.data.repository
 
+import android.app.Application
 import android.content.Context
+import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -10,8 +12,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class UserDataRepositoryTest {
 
     private lateinit var context: Context
@@ -64,6 +68,7 @@ class UserDataRepositoryTest {
                 )
             )
         )
+        runBlocking { repo.awaitPendingWrites() }
 
         val reloadedRepo = UserDataRepository(context)
         val saved = reloadedRepo.savedScenarios.value.first { it.id == "custom_sip_1" }

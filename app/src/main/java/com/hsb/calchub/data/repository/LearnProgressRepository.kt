@@ -1,27 +1,37 @@
 package com.hsb.calchub.data.repository
 
 import android.content.Context
-import android.content.SharedPreferences
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.hsb.calchub.domain.learn.GuessGrade
 import com.hsb.calchub.domain.learn.LearnGuessRecord
 import com.hsb.calchub.domain.learn.LearnMythRecord
 import com.hsb.calchub.domain.learn.LearnProgress
 import com.hsb.calchub.domain.learn.LearnSlugMapper
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.roundToInt
 
 /**
- * Strictly offline [SharedPreferences]-backed persistence for CalcHub Learn Lab progress.
+ * Strictly offline Jetpack DataStore persistence for CalcHub Learn Lab progress.
  * Gracefully recovers to defaults on corrupt or malformed stored JSON.
  */
 class LearnProgressRepository(context: Context) {
 
-    private val prefs: SharedPreferences =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val dataStore: DataStore<Preferences> = context.applicationContext.learnProgressDataStore
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val writeMutex = Mutex()
+    @Volatile
+    private var lastWriteJob: Job? = null
 
     private val _progress = MutableStateFlow(readProgress())
     val progress: StateFlow<LearnProgress> = _progress.asStateFlow()
@@ -85,13 +95,17 @@ class LearnProgressRepository(context: Context) {
         _progress.value = readProgress()
     }
 
+    internal suspend fun awaitPendingWrites() {
+        lastWriteJob?.join()
+    }
+
     private fun updateProgress(next: LearnProgress) {
         _progress.value = next
         persistProgress(next)
     }
 
     private fun readProgress(): LearnProgress {
-        val raw = prefs.getString(KEY_PROGRESS_JSON, null) ?: return LearnProgress()
+        val raw = dataStore.readInitialSnapshot()[KEY_PROGRESS_JSON] ?: return LearnProgress()
         return runCatching {
             val root = JSONObject(raw)
             LearnProgress(
@@ -139,7 +153,10 @@ class LearnProgressRepository(context: Context) {
             )
             put("homeStripDismissed", progress.homeStripDismissed)
         }
-        prefs.edit().putString(KEY_PROGRESS_JSON, root.toString()).apply()
+        val serialized = root.toString()
+        lastWriteJob = launchOrderedEdit(ioScope, writeMutex, dataStore) { prefs ->
+            prefs[KEY_PROGRESS_JSON] = serialized
+        }
     }
 
     private fun parseUniqueStrings(arr: JSONArray?): List<String> {
@@ -190,7 +207,7 @@ class LearnProgressRepository(context: Context) {
 
     companion object {
         const val PREFS_NAME = "calc_learn_progress"
-        private const val KEY_PROGRESS_JSON = "learn_progress_v1"
+        private val KEY_PROGRESS_JSON = stringPreferencesKey("learn_progress_v1")
         private const val KEY_CORRECT = "correct"
     }
 }
