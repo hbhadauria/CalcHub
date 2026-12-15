@@ -155,7 +155,13 @@ fun StepUpSipCalculatorScreen(onBackClick: () -> Unit) {
                     yearsInt,
                     String.format(Locale.US, "%.1f", expectedReturnRate)
                 ),
-                resultFormatted = compactTotal
+                resultFormatted = compactTotal,
+                inputs = mapOf(
+                    "monthly" to monthlyInvestment,
+                    "stepUp" to annualStepUpPct,
+                    "rate" to expectedReturnRate,
+                    "years" to timePeriodYears
+                )
             )
         )
         scope.launch {

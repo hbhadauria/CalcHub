@@ -121,6 +121,12 @@
     <string name="scaffold_share_subject">%1$s — CalcHub</string>
     <string name="scaffold_share_chooser">Share calculation</string>
     <string name="scaffold_share_cd">Share calculation summary</string>
+    <string name="scaffold_share_verdict_png">Share Verdict Card (PNG)</string>
+    <string name="scaffold_share_text">Share Text Summary</string>
+    <string name="verdict_share_subject">%1$s Verdict Card — CalcHub</string>
+    <string name="verdict_share_chooser">Share verdict card</string>
+    <string name="next_steps_section_title">NEXT LOGICAL STEP</string>
+    <string name="next_steps_open_cd">Open %1$s</string>
     <string name="scaffold_save_to_vault_cd">Save scenario to Vault</string>
     <string name="search_placeholder_default">Search 40+ calculators (SIP, Tax, EMI…)</string>
     <string name="search_icon_cd">Search</string>
@@ -188,7 +194,7 @@
     <string name="about_title">About CalcHub</string>
     <string name="about_version_badge">v%1$s</string>
     <string name="about_body" formatted="false">100% offline financial toolkit built for privacy with zero ads or tracking. Open-source under the MIT license.</string>
-    <string name="about_disclaimer">Disclaimer: Estimates are for planning and educational purposes. Verify tax, bank, and scheme rules before investing.</string>
+    <string name="about_disclaimer">Disclaimer: Independent educational calculator — not affiliated with or endorsed by any government agency. Estimates are for planning only; verify tax, bank, and scheme rules independently.</string>
     <string name="about_rate_app">Rate App</string>
 
     <!-- Shared financial labels (de-duplicated across calculators) -->

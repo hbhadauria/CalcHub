@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hsb.calchub.R
 import com.hsb.calchub.data.repository.RecentCalculation
+import com.hsb.calchub.domain.logic.VerdictCardData
 import com.hsb.calchub.data.repository.SavedScenario
 import com.hsb.calchub.di.LocalAppContainer
 import com.hsb.calchub.domain.logic.CalculatorLogic
@@ -52,6 +53,7 @@ import java.util.Locale
 import kotlin.math.abs
 
 private const val ROUTE_INCOME_TAX = "income_tax"
+private const val KEY_INCOME = "income"
 
 private enum class TaxRegimeTab(@StringRes val labelRes: Int) {
     NEW_FY26(R.string.tax_mode_new),
@@ -72,7 +74,7 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
     var deductions by rememberSaveable { mutableDoubleStateOf(250_000.0) }
 
     LearnPresetEffect(calculatorId = ROUTE_INCOME_TAX) { inputs ->
-        inputs["income"]?.let { annualIncome = it.coerceIn(300_000.0, 10_000_000.0) }
+        inputs[KEY_INCOME]?.let { annualIncome = it.coerceIn(300_000.0, 10_000_000.0) }
         inputs["deductions"]?.let {
             deductions = it.coerceIn(0.0, 2_000_000.0)
             if (it > 300_000.0) selectedRegime = TaxRegimeTab.OLD_REGIME
@@ -97,6 +99,28 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
     val compactIncome = remember(annualIncome) { formatCompactINR(annualIncome, inrFormat) }
     val compactTax = remember(shownTax) { formatCompactINR(shownTax, inrFormat) }
     val compactDelta = remember(savingsDelta) { formatCompactINR(savingsDelta, inrFormat) }
+    val compactNewTax = remember(newTax) { formatCompactINR(newTax, inrFormat) }
+    val compactOldTax = remember(oldTax) { formatCompactINR(oldTax, inrFormat) }
+    val compactNet = remember(shownNet) { formatCompactINR(shownNet, inrFormat) }
+    val bestTaxLabel = if (newRegimeWins) compactNewTax else compactOldTax
+    val verdictHeadline = remember(bestTaxLabel, compactNewTax, compactOldTax, newRegimeWins, compactDelta) {
+        val winner = if (newRegimeWins) "New Regime" else "Old Regime"
+        "$winner saves $compactDelta (New: $compactNewTax vs Old: $compactOldTax)."
+    }
+    val verdictCardData = remember(verdictHeadline, compactTax, compactNewTax, compactOldTax, compactNet) {
+        VerdictCardData(
+            calculatorTitle = resources.getString(R.string.tax_title),
+            categoryLabel = "Tax",
+            verdictHeadline = verdictHeadline,
+            primaryLabel = "Estimated Tax",
+            primaryValue = compactTax,
+            kpis = listOf(
+                "New Regime" to compactNewTax,
+                "Old Regime" to compactOldTax,
+                "Net Take-Home" to compactNet
+            )
+        )
+    }
 
     LaunchedEffect(annualIncome, deductions, selectedRegime, compactTax, resources) {
         val regimeLabel = resources.getString(selectedRegime.labelRes)
@@ -130,7 +154,8 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
                     regimeLabel,
                     formatCompactINR(deductions, inrFormat)
                 ),
-                resultFormatted = compactTax
+                resultFormatted = compactTax,
+                inputs = mapOf(KEY_INCOME to annualIncome, "deductions" to deductions)
             )
         )
         scope.launch {
@@ -145,7 +170,10 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
         onSaveScenario = saveToVault,
         verticalSpacing = 14.dp,
         bottomSpacerHeight = 24.dp,
-        learnMetrics = minOf(oldTax, newTax) to 0.0
+        learnMetrics = minOf(oldTax, newTax) to 0.0,
+        verdictHeadline = verdictHeadline,
+        verdictCardData = verdictCardData,
+        chainInputs = mapOf(KEY_INCOME to annualIncome)
     ) {
         val tokens = LocalCalcHubTokens.current
         val newLabel = stringResource(TaxRegimeTab.NEW_FY26.labelRes)

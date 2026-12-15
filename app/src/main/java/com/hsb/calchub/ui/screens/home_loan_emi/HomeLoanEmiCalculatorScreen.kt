@@ -33,6 +33,7 @@ import com.hsb.calchub.data.repository.RecentCalculation
 import com.hsb.calchub.data.repository.SavedScenario
 import com.hsb.calchub.di.LocalAppContainer
 import com.hsb.calchub.domain.logic.CalculatorLogic
+import com.hsb.calchub.domain.logic.VerdictCardData
 import com.hsb.calchub.domain.logic.loan.LoanScheduleCalculator
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.LearnPresetEffect
@@ -98,6 +99,30 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
     val inrFormat = rememberInrFormat()
     val compactLoan = remember(loanAmount) { formatCompactINR(loanAmount, inrFormat) }
     val compactSaved = remember(interestSaved) { formatCompactINR(interestSaved, inrFormat) }
+    val compactEmi = remember(emi) { formatCompactINR(emi, inrFormat) }
+    val compactInterest = remember(displayedInterest) { formatCompactINR(displayedInterest, inrFormat) }
+    val compactTotal = remember(displayedTotal) { formatCompactINR(displayedTotal, inrFormat) }
+    val verdictHeadline = remember(isPrepay, compactEmi, compactInterest, yearsInt, compactSaved, monthsSaved) {
+        if (isPrepay) {
+            "Extra EMI/yr cuts $monthsSaved mo and saves $compactSaved in interest."
+        } else {
+            "Monthly EMI is $compactEmi with $compactInterest total interest over ${yearsInt}y."
+        }
+    }
+    val verdictCardData = remember(verdictHeadline, compactEmi, compactLoan, compactInterest, compactTotal) {
+        VerdictCardData(
+            calculatorTitle = resources.getString(R.string.home_loan_title),
+            categoryLabel = "Loan",
+            verdictHeadline = verdictHeadline,
+            primaryLabel = resources.getString(R.string.label_monthly_emi),
+            primaryValue = compactEmi,
+            kpis = listOf(
+                resources.getString(R.string.label_principal_amount) to compactLoan,
+                resources.getString(R.string.label_total_interest) to compactInterest,
+                resources.getString(R.string.home_loan_total_outflow) to compactTotal
+            )
+        )
+    }
 
     LaunchedEffect(loanAmount, interestRate, yearsInt, emi, resources) {
         userDataRepository.updateLastUsed(
@@ -118,6 +143,11 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val currentInputs = mapOf(
+        "principal" to loanAmount,
+        "rate" to interestRate,
+        "years" to tenureYears
+    )
 
     val saveToVault: () -> Unit = {
         userDataRepository.saveScenario(
@@ -130,7 +160,8 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
                     String.format(Locale.US, "%.1f", interestRate),
                     yearsInt
                 ),
-                resultFormatted = resources.getString(R.string.format_per_month, inrFormat.format(emi))
+                resultFormatted = resources.getString(R.string.format_per_month, inrFormat.format(emi)),
+                inputs = currentInputs
             )
         )
         scope.launch {
@@ -145,7 +176,10 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
         onSaveScenario = saveToVault,
         verticalSpacing = 14.dp,
         bottomSpacerHeight = 24.dp,
-        learnMetrics = emi to displayedInterest
+        learnMetrics = emi to displayedInterest,
+        verdictHeadline = verdictHeadline,
+        verdictCardData = verdictCardData,
+        chainInputs = currentInputs
     ) {
         val tokens = LocalCalcHubTokens.current
         val standardLabel = stringResource(HomeLoanPlanMode.STANDARD.labelRes)

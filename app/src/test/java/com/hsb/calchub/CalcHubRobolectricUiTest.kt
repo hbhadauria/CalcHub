@@ -1,7 +1,6 @@
 package com.hsb.calchub
 
 import android.app.Application
-import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -22,9 +21,6 @@ import androidx.test.espresso.Espresso
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
-import com.hsb.calchub.data.repository.LearnProgressRepository
-import com.hsb.calchub.data.repository.ThemeRepository
-import com.hsb.calchub.data.repository.UserDataRepository
 import com.hsb.calchub.ui.theme.CalcHubSkin
 import com.hsb.calchub.ui.theme.GradientMode
 import com.hsb.calchub.ui.theme.ThemePolarity
@@ -49,13 +45,7 @@ class CalcHubRobolectricUiTest {
     @Before
     fun resetAppState() {
         val app = ApplicationProvider.getApplicationContext<Application>() as CalcHubApplication
-        app.getSharedPreferences(ThemeRepository.PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().clear().commit()
-        app.getSharedPreferences(UserDataRepository.PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().clear().commit()
-        app.getSharedPreferences(LearnProgressRepository.PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().clear().commit()
-        app.container.learnProgressRepository.reloadFromPrefs()
+        app.container.learnProgressRepository.resetProgress()
         app.container.learnSessionStore.clearActiveMission()
         app.container.themeRepository.setSkin(CalcHubSkin.AURORA)
         app.container.themeRepository.setPolarity(ThemePolarity.SYSTEM)
@@ -122,7 +112,8 @@ class CalcHubRobolectricUiTest {
         composeRule.onNodeWithText("Compare").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("SIP vs Home Loan Prepay").assertIsDisplayed()
+        val compareHeadline = "SIP vs Home Loan Prepay"
+        composeRule.onNodeWithText(compareHeadline).assertIsDisplayed()
         composeRule.onNodeWithText("2 · SIP vs Home Loan Prepay").assertDoesNotExist()
 
         composeRule.onNodeWithText("Open SIP").performScrollTo().performClick()
@@ -136,14 +127,14 @@ class CalcHubRobolectricUiTest {
         Espresso.pressBack()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("SIP vs Home Loan Prepay").assertIsDisplayed()
+        composeRule.onNodeWithText(compareHeadline).assertIsDisplayed()
 
         // Also survives switching bottom hub tabs (Tools -> Home -> Tools)
         composeRule.onNodeWithText("Home").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Tools").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("SIP vs Home Loan Prepay").assertIsDisplayed()
+        composeRule.onNodeWithText(compareHeadline).assertIsDisplayed()
 
         composeRule.onNodeWithText("Utilities").performClick()
         composeRule.waitForIdle()

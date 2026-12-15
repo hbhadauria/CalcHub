@@ -23,6 +23,7 @@ import com.hsb.calchub.data.repository.RecentCalculation
 import com.hsb.calchub.data.repository.SavedScenario
 import com.hsb.calchub.di.LocalAppContainer
 import com.hsb.calchub.domain.logic.CalculatorLogic
+import com.hsb.calchub.domain.logic.VerdictCardData
 import com.hsb.calchub.ui.components.CalculatorInput
 import com.hsb.calchub.ui.components.CalculatorScrollScaffold
 import com.hsb.calchub.ui.components.InflationAdjustedSummaryCard
@@ -45,6 +46,8 @@ import kotlin.math.roundToInt
  * Interactive SIP Wealth Builder featuring above-the-fold verdict card, optional inflation adjustment,
  * scrubbable Canvas + PathMeasure spline growth chart, donut breakdown, and Vault saving.
  */
+private const val ROUTE_SIP = "sip"
+
 @Composable
 fun SipCalculatorScreen(onBackClick: () -> Unit) {
     val userDataRepository = LocalAppContainer.current.userDataRepository
@@ -56,7 +59,7 @@ fun SipCalculatorScreen(onBackClick: () -> Unit) {
     var adjustForInflation by rememberSaveable { mutableStateOf(false) }
     var inflationRate by rememberSaveable { mutableDoubleStateOf(6.0) }
 
-    LearnPresetEffect(calculatorId = "sip") { inputs ->
+    LearnPresetEffect(calculatorId = ROUTE_SIP) { inputs ->
         inputs["monthly"]?.let { monthlyInvestment = it.coerceIn(500.0, 100_000.0) }
         inputs["rate"]?.let { expectedReturnRate = it.coerceIn(1.0, 30.0) }
         inputs["years"]?.let { timePeriodYears = it.coerceIn(1.0, 40.0) }
@@ -96,11 +99,30 @@ fun SipCalculatorScreen(onBackClick: () -> Unit) {
     val inrFormat = rememberInrFormat()
     val compactTotal = remember(totalValue) { formatCompactINR(totalValue, inrFormat) }
     val compactGain = remember(estimatedReturns) { formatCompactINR(estimatedReturns, inrFormat) }
+    val compactInvested = remember(investedAmount) { formatCompactINR(investedAmount, inrFormat) }
+    val compactMonthly = remember(monthlyInvestment) { formatCompactINR(monthlyInvestment, inrFormat) }
+    val verdictHeadline = remember(compactMonthly, timePeriodYears, compactTotal, compactGain) {
+        "Investing $compactMonthly/mo for ${timePeriodYears.roundToInt()}y projects $compactTotal ($compactGain returns)."
+    }
+    val verdictCardData = remember(verdictHeadline, compactTotal, compactInvested, compactGain, expectedReturnRate) {
+        VerdictCardData(
+            calculatorTitle = resources.getString(R.string.sip_title),
+            categoryLabel = "Investment",
+            verdictHeadline = verdictHeadline,
+            primaryLabel = resources.getString(R.string.sip_primary_label),
+            primaryValue = compactTotal,
+            kpis = listOf(
+                resources.getString(R.string.label_total_invested) to compactInvested,
+                resources.getString(R.string.label_est_returns) to compactGain,
+                resources.getString(R.string.label_expected_return_pa) to String.format(Locale.US, "%.1f%%", expectedReturnRate)
+            )
+        )
+    }
 
     LaunchedEffect(monthlyInvestment, expectedReturnRate, timePeriodYears, compactTotal, resources) {
         userDataRepository.updateLastUsed(
             RecentCalculation(
-                route = "sip",
+                route = ROUTE_SIP,
                 calculatorName = resources.getString(R.string.sip_recent_name),
                 paramsSummary = resources.getString(
                     R.string.sip_recent_params,
@@ -116,19 +138,25 @@ fun SipCalculatorScreen(onBackClick: () -> Unit) {
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val currentInputs = mapOf(
+        "monthly" to monthlyInvestment,
+        "rate" to expectedReturnRate,
+        "years" to timePeriodYears
+    )
 
     val saveToVault: () -> Unit = {
         userDataRepository.saveScenario(
             SavedScenario(
                 id = "sip_${System.currentTimeMillis()}",
-                route = "sip",
+                route = ROUTE_SIP,
                 title = resources.getString(R.string.sip_vault_title, inrFormat.format(monthlyInvestment)),
                 summary = resources.getString(
                     R.string.sip_vault_summary,
                     timePeriodYears.roundToInt(),
                     String.format(Locale.US, "%.1f", expectedReturnRate)
                 ),
-                resultFormatted = compactTotal
+                resultFormatted = compactTotal,
+                inputs = currentInputs
             )
         )
         scope.launch {
@@ -162,12 +190,15 @@ fun SipCalculatorScreen(onBackClick: () -> Unit) {
     CalculatorScrollScaffold(
         title = stringResource(R.string.sip_title),
         onBackClick = onBackClick,
-        calculatorId = "sip",
+        calculatorId = ROUTE_SIP,
         onSaveScenario = saveToVault,
         shareSummary = shareSummary,
         verticalSpacing = 14.dp,
         bottomSpacerHeight = 24.dp,
-        learnMetrics = totalValue to estimatedReturns
+        learnMetrics = totalValue to estimatedReturns,
+        verdictHeadline = verdictHeadline,
+        verdictCardData = verdictCardData,
+        chainInputs = currentInputs
     ) {
         ResultCard(
             investedAmount = investedAmount,

@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.hsb.calchub.ui.components.LocalIsTwoPaneLayout
+import com.hsb.calchub.ui.components.LocalNavigateToCalculator
 import com.hsb.calchub.ui.screens.MainScreen
 import com.hsb.calchub.ui.screens.apy.ApyCalculatorScreen
 import com.hsb.calchub.ui.screens.brokerage.BrokerageCalculatorScreen
@@ -159,68 +160,70 @@ fun AppNavigation() {
     ) {
         val isExpanded = maxWidth >= 600.dp
 
-        if (isExpanded) {
-            val activeRoute = (backStack.lastOrNull() as? CalcNavKey.CalculatorDetail)?.route ?: "sip"
+        CompositionLocalProvider(LocalNavigateToCalculator provides ::openCalculator) {
+            if (isExpanded) {
+                val activeRoute = (backStack.lastOrNull() as? CalcNavKey.CalculatorDetail)?.route ?: "sip"
 
-            PredictiveBackHandler(enabled = backStack.size > 1) { progress: Flow<BackEventCompat> ->
-                try {
-                    progress.collect { }
-                    navigateBack()
-                } catch (_: CancellationException) {
-                    // Gesture cancelled by user; keep detail selection intact.
-                }
-            }
-
-            Row(modifier = Modifier.fillMaxSize()) {
-                Box(
-                    modifier = Modifier
-                        .widthIn(min = 340.dp, max = 440.dp)
-                        .weight(0.42f)
-                        .fillMaxHeight()
-                ) {
-                    MainScreen(
-                        onCalculatorClick = ::openCalculator,
-                        selectedTab = selectedMainTab,
-                        onTabSelected = { selectedMainTab = it },
-                        activeDetailRoute = activeRoute,
-                        handleTabBack = false
-                    )
+                PredictiveBackHandler(enabled = backStack.size > 1) { progress: Flow<BackEventCompat> ->
+                    try {
+                        progress.collect { }
+                        navigateBack()
+                    } catch (_: CancellationException) {
+                        // Gesture cancelled by user; keep detail selection intact.
+                    }
                 }
 
-                VerticalDivider(color = tokens.cardBorder)
+                Row(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .widthIn(min = 340.dp, max = 440.dp)
+                            .weight(0.42f)
+                            .fillMaxHeight()
+                    ) {
+                        MainScreen(
+                            onCalculatorClick = ::openCalculator,
+                            selectedTab = selectedMainTab,
+                            onTabSelected = { selectedMainTab = it },
+                            activeDetailRoute = activeRoute,
+                            handleTabBack = false
+                        )
+                    }
 
-                Box(
-                    modifier = Modifier
-                        .weight(0.58f)
-                        .fillMaxHeight()
-                ) {
-                    CompositionLocalProvider(LocalIsTwoPaneLayout provides true) {
+                    VerticalDivider(color = tokens.cardBorder)
+
+                    Box(
+                        modifier = Modifier
+                            .weight(0.58f)
+                            .fillMaxHeight()
+                    ) {
+                        CompositionLocalProvider(LocalIsTwoPaneLayout provides true) {
+                            CalculatorRouteContent(
+                                route = activeRoute,
+                                onBackClick = ::navigateBack
+                            )
+                        }
+                    }
+                }
+            } else {
+                NavDisplay(
+                    backStack = backStack,
+                    onPop = ::navigateBack,
+                    mainContent = {
+                        MainScreen(
+                            onCalculatorClick = ::openCalculator,
+                            selectedTab = selectedMainTab,
+                            onTabSelected = { selectedMainTab = it },
+                            activeDetailRoute = null
+                        )
+                    },
+                    detailContent = { route ->
                         CalculatorRouteContent(
-                            route = activeRoute,
+                            route = route,
                             onBackClick = ::navigateBack
                         )
                     }
-                }
+                )
             }
-        } else {
-            NavDisplay(
-                backStack = backStack,
-                onPop = ::navigateBack,
-                mainContent = {
-                    MainScreen(
-                        onCalculatorClick = ::openCalculator,
-                        selectedTab = selectedMainTab,
-                        onTabSelected = { selectedMainTab = it },
-                        activeDetailRoute = null
-                    )
-                },
-                detailContent = { route ->
-                    CalculatorRouteContent(
-                        route = route,
-                        onBackClick = ::navigateBack
-                    )
-                }
-            )
         }
     }
 }

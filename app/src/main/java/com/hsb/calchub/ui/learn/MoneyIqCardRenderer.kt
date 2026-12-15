@@ -19,6 +19,7 @@ import com.hsb.calchub.domain.learn.LearnSummary
 import com.hsb.calchub.ui.theme.CalcHubSkin
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 
 /**
  * Generates and shares an offline 1080×600 Money IQ Card PNG via Android [Canvas] and [FileProvider].
@@ -64,6 +65,21 @@ object MoneyIqCardRenderer {
         return bitmap
     }
 
+    internal fun writeCardPng(bitmap: Bitmap, targetFile: File) {
+        try {
+            targetFile.parentFile?.mkdirs()
+            FileOutputStream(targetFile).use { out ->
+                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                    throw IOException("Failed to compress Money IQ card PNG")
+                }
+            }
+        } finally {
+            if (!bitmap.isRecycled) {
+                bitmap.recycle()
+            }
+        }
+    }
+
     fun shareCard(
         context: Context,
         summary: LearnSummary,
@@ -71,12 +87,9 @@ object MoneyIqCardRenderer {
         skin: CalcHubSkin
     ): Boolean = runCatching {
         val bitmap = renderBitmap(summary, mastery, skin)
-        val shareDir = File(context.cacheDir, "share").apply { mkdirs() }
+        val shareDir = File(context.cacheDir, "share")
         val file = File(shareDir, "calchub-money-iq.png")
-        FileOutputStream(file).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
-        bitmap.recycle()
+        writeCardPng(bitmap, file)
 
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val text = context.getString(

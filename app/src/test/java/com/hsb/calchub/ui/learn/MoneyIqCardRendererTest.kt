@@ -8,9 +8,13 @@ import com.hsb.calchub.domain.learn.LearnSummary
 import com.hsb.calchub.ui.theme.CalcHubSkin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
 
 @RunWith(RobolectricTestRunner::class)
 class MoneyIqCardRendererTest {
@@ -68,5 +72,36 @@ class MoneyIqCardRendererTest {
             assertTrue("Expected neutral monochrome pixel in MINIMAL_BLACK but found ($r,$g,$b)", r == g && g == b)
         }
         monoBitmap.recycle()
+    }
+
+    @Test
+    fun writeCardPng_writesNonEmptyPngAndRecyclesBitmap() {
+        val bitmap = MoneyIqCardRenderer.renderBitmap(sampleSummary(), sampleMastery(), CalcHubSkin.AURORA)
+        val tempDir = Files.createTempDirectory("calchub_card_test").toFile()
+        val outFile = File(tempDir, "nested/card.png")
+        try {
+            MoneyIqCardRenderer.writeCardPng(bitmap, outFile)
+            assertTrue("Expected PNG file to exist", outFile.exists())
+            assertTrue("Expected non-empty PNG output", outFile.length() > 0L)
+            assertTrue("Expected bitmap to be recycled after write", bitmap.isRecycled)
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun writeCardPng_recyclesBitmapEvenWhenWriteFails() {
+        val bitmap = MoneyIqCardRenderer.renderBitmap(sampleSummary(), sampleMastery(), CalcHubSkin.AURORA)
+        val existingDir = Files.createTempDirectory("calchub_card_fail_test").toFile()
+        try {
+            try {
+                MoneyIqCardRenderer.writeCardPng(bitmap, existingDir)
+                fail("Expected IOException when target path is a directory")
+            } catch (_: IOException) {
+                assertTrue("Expected bitmap to be recycled in finally block on failure", bitmap.isRecycled)
+            }
+        } finally {
+            existingDir.deleteRecursively()
+        }
     }
 }

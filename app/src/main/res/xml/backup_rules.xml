@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <include domain="sharedpref" path="calc_favorites.xml" />
-    <include domain="sharedpref" path="calc_theme_prefs.xml" />
-    <include domain="sharedpref" path="calc_user_data.xml" />
-    <include domain="sharedpref" path="calc_learn_progress.xml" />
+    <include domain="file" path="datastore/" />
 </full-backup-content>

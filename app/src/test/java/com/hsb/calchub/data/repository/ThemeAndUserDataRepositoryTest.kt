@@ -6,6 +6,7 @@ import com.hsb.calchub.di.AppContainer
 import com.hsb.calchub.ui.theme.CalcHubSkin
 import com.hsb.calchub.ui.theme.GradientMode
 import com.hsb.calchub.ui.theme.ThemePolarity
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -22,6 +23,7 @@ class ThemeAndUserDataRepositoryTest {
     @Before
     fun setup() {
         context = ApplicationProvider.getApplicationContext()
+        runBlocking { CalcHubDataStores.clearExisting(context) }
         context.getSharedPreferences(ThemeRepository.PREFS_NAME, Context.MODE_PRIVATE)
             .edit().clear().commit()
         context.getSharedPreferences(UserDataRepository.PREFS_NAME, Context.MODE_PRIVATE)
@@ -38,6 +40,7 @@ class ThemeAndUserDataRepositoryTest {
         repo.setSkin(CalcHubSkin.LEDGER)
         repo.setPolarity(ThemePolarity.DARK)
         repo.setGradientMode(GradientMode.SUNSET)
+        runBlocking { repo.awaitPendingWrites() }
 
         val reloaded = ThemeRepository(context)
         assertEquals(CalcHubSkin.LEDGER, reloaded.preferences.value.skin)
@@ -45,6 +48,7 @@ class ThemeAndUserDataRepositoryTest {
         assertEquals(GradientMode.SUNSET, reloaded.preferences.value.gradientMode)
 
         repo.setSkin(CalcHubSkin.MINIMAL_BLACK)
+        runBlocking { repo.awaitPendingWrites() }
         assertEquals(CalcHubSkin.MINIMAL_BLACK, ThemeRepository(context).preferences.value.skin)
     }
 
@@ -63,22 +67,24 @@ class ThemeAndUserDataRepositoryTest {
         )
         repo.updateLastUsed(updatedRecent)
 
+        val customId = "custom_1"
         val newScenario = SavedScenario(
-            id = "custom_1",
+            id = customId,
             route = "ppf",
             title = "PPF 15Y Lock",
             summary = "₹1.5 L/yr @ 7.1%",
             resultFormatted = "₹40.68 L"
         )
         repo.saveScenario(newScenario)
+        runBlocking { repo.awaitPendingWrites() }
 
         val reloaded = UserDataRepository(context)
         assertEquals("home_loan_emi", reloaded.lastUsed.value.route)
         assertEquals("₹43,391/mo", reloaded.lastUsed.value.formattedValue)
-        assertTrue(reloaded.savedScenarios.value.any { it.id == "custom_1" })
+        assertTrue(reloaded.savedScenarios.value.any { it.id == customId })
 
-        reloaded.removeScenario("custom_1")
-        assertTrue(reloaded.savedScenarios.value.none { it.id == "custom_1" })
+        reloaded.removeScenario(customId)
+        assertTrue(reloaded.savedScenarios.value.none { it.id == customId })
     }
 
     @Test
@@ -95,6 +101,7 @@ class ThemeAndUserDataRepositoryTest {
         assertEquals(0, repo.selectedToolsTab.value)
         repo.setSelectedToolsTab(2)
         assertEquals(2, repo.selectedToolsTab.value)
+        runBlocking { repo.awaitPendingWrites() }
 
         val reloaded = UserDataRepository(context)
         assertEquals(2, reloaded.selectedToolsTab.value)

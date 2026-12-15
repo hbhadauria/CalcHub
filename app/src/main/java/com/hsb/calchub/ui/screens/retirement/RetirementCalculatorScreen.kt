@@ -131,7 +131,14 @@ fun RetirementCalculatorScreen(onBackClick: () -> Unit) {
                 route = ROUTE_RETIREMENT,
                 title = resources.getString(R.string.retirement_vault_title, safeRetireAge.roundToInt()),
                 summary = resources.getString(R.string.retirement_vault_summary, inrFormat.format(monthlyExpenses)),
-                resultFormatted = compactCorpus
+                resultFormatted = compactCorpus,
+                inputs = mapOf(
+                    "age" to safeCurrentAge,
+                    "retireAge" to safeRetireAge,
+                    "expense" to monthlyExpenses,
+                    "inflation" to inflationRate,
+                    "rate" to expectedReturn
+                )
             )
         )
         scope.launch {

@@ -4,6 +4,19 @@ All notable changes to CalcHub will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Outcome Summaries, Next Steps & Share Cards**: Added plain-language result summaries, connected next-step links, and offline image share cards
+
+### Changed
+- **About Disclaimer**: Clarified independent educational disclaimer text in the app
+- **Calculator Test Coverage**: Expanded shared cross-platform test coverage across all 42 calculators
+- **Saved Scenarios**: Saved calculator runs now remember and restore input parameters locally
+- **Scroll Summary & Ledger Theme**: Added a compact pinned result strip while scrolling calculators and refined Ledger Paper color contrast
+- **Offline Storage**: Migrated local preferences, favorites, saved scenarios, and learning progress to Jetpack DataStore with automatic upgrade migration
+
+### Fixed
+- **Resource Cleanup**: Improved image resource cleanup when exporting share cards
+
 ## [3.2.0] - 2026-12-07
 
 ### Added
