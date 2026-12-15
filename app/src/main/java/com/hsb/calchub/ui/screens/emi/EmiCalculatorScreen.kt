@@ -103,7 +103,12 @@ fun EmiCalculatorScreen(
                     String.format(Locale.US, "%.1f", interestRate),
                     yearsInt
                 ),
-                resultFormatted = resources.getString(R.string.format_per_month, inrFormat.format(emi))
+                resultFormatted = resources.getString(R.string.format_per_month, inrFormat.format(emi)),
+                inputs = mapOf(
+                    "principal" to loanAmount,
+                    "rate" to interestRate,
+                    "years" to tenureYears
+                )
             )
         )
         scope.launch {

@@ -53,6 +53,7 @@ import java.util.Locale
 import kotlin.math.abs
 
 private const val ROUTE_INCOME_TAX = "income_tax"
+private const val KEY_INCOME = "income"
 
 private enum class TaxRegimeTab(@StringRes val labelRes: Int) {
     NEW_FY26(R.string.tax_mode_new),
@@ -73,7 +74,7 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
     var deductions by rememberSaveable { mutableDoubleStateOf(250_000.0) }
 
     LearnPresetEffect(calculatorId = ROUTE_INCOME_TAX) { inputs ->
-        inputs["income"]?.let { annualIncome = it.coerceIn(300_000.0, 10_000_000.0) }
+        inputs[KEY_INCOME]?.let { annualIncome = it.coerceIn(300_000.0, 10_000_000.0) }
         inputs["deductions"]?.let {
             deductions = it.coerceIn(0.0, 2_000_000.0)
             if (it > 300_000.0) selectedRegime = TaxRegimeTab.OLD_REGIME
@@ -153,7 +154,8 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
                     regimeLabel,
                     formatCompactINR(deductions, inrFormat)
                 ),
-                resultFormatted = compactTax
+                resultFormatted = compactTax,
+                inputs = mapOf(KEY_INCOME to annualIncome, "deductions" to deductions)
             )
         )
         scope.launch {
@@ -171,7 +173,7 @@ fun IncomeTaxCalculatorScreen(onBackClick: () -> Unit) {
         learnMetrics = minOf(oldTax, newTax) to 0.0,
         verdictHeadline = verdictHeadline,
         verdictCardData = verdictCardData,
-        chainInputs = mapOf("income" to annualIncome)
+        chainInputs = mapOf(KEY_INCOME to annualIncome)
     ) {
         val tokens = LocalCalcHubTokens.current
         val newLabel = stringResource(TaxRegimeTab.NEW_FY26.labelRes)

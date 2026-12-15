@@ -24,7 +24,8 @@ data class SavedScenario(
     val route: String,
     val title: String,
     val summary: String,
-    val resultFormatted: String
+    val resultFormatted: String,
+    val inputs: Map<String, Double> = emptyMap()
 )
 
 /**
@@ -76,7 +77,8 @@ class UserDataRepository(context: Context) {
                             route = obj.getString("route"),
                             title = obj.getString("title"),
                             summary = obj.getString("summary"),
-                            resultFormatted = obj.getString("resultFormatted")
+                            resultFormatted = obj.getString("resultFormatted"),
+                            inputs = parseScenarioInputs(obj.optJSONObject(KEY_JSON_INPUTS))
                         )
                     )
                 }
@@ -122,10 +124,39 @@ class UserDataRepository(context: Context) {
                     put("title", item.title)
                     put("summary", item.summary)
                     put("resultFormatted", item.resultFormatted)
+                    val inputsJson = serializeScenarioInputs(item.inputs)
+                    if (inputsJson != null) {
+                        put(KEY_JSON_INPUTS, inputsJson)
+                    }
                 }
             )
         }
         prefs.edit().putString(KEY_VAULT, arr.toString()).apply()
+    }
+
+    private fun parseScenarioInputs(obj: JSONObject?): Map<String, Double> {
+        if (obj == null || obj.length() == 0) return emptyMap()
+        return buildMap {
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val rawVal = obj.optDouble(key, Double.NaN)
+                if (rawVal.isFinite()) {
+                    put(key, rawVal)
+                }
+            }
+        }
+    }
+
+    private fun serializeScenarioInputs(inputs: Map<String, Double>): JSONObject? {
+        if (inputs.isEmpty()) return null
+        val json = JSONObject()
+        inputs.forEach { (key, value) ->
+            if (value.isFinite()) {
+                json.put(key, value)
+            }
+        }
+        return if (json.length() > 0) json else null
     }
 
     companion object {
@@ -137,6 +168,7 @@ class UserDataRepository(context: Context) {
         private const val KEY_LAST_SUB = "last_sub"
         private const val KEY_VAULT = "saved_scenarios_json"
         private const val KEY_TOOLS_TAB = "selected_tools_tab"
+        private const val KEY_JSON_INPUTS = "inputs"
         const val DEFAULT_LAST_PARAMS = "₹10,000/mo · 15 yrs · 12%"
         const val DEFAULT_LAST_VALUE = "₹50.46 L"
         const val DEFAULT_LAST_SUB = "+₹32.46 L est. wealth gain"
@@ -147,28 +179,38 @@ class UserDataRepository(context: Context) {
                 route = "sip",
                 title = "Wealth SIP Plan",
                 summary = "₹10,000/mo · 15 yrs @ 12%",
-                resultFormatted = DEFAULT_LAST_VALUE
+                resultFormatted = DEFAULT_LAST_VALUE,
+                inputs = mapOf("monthly" to 10_000.0, "rate" to 12.0, "years" to 15.0)
             ),
             SavedScenario(
                 id = "preset_home_loan",
                 route = "home_loan_emi",
                 title = "Dream Home EMI",
                 summary = "₹50 L @ 8.5% · 20 yrs",
-                resultFormatted = "₹43,391/mo"
+                resultFormatted = "₹43,391/mo",
+                inputs = mapOf("principal" to 5_000_000.0, "rate" to 8.5, "years" to 20.0)
             ),
             SavedScenario(
                 id = "preset_fire",
                 route = "retirement",
                 title = "FIRE Target @ 55",
                 summary = "₹60,000/mo expense · 25x corpus",
-                resultFormatted = "₹7.73 Cr"
+                resultFormatted = "₹7.73 Cr",
+                inputs = mapOf(
+                    "age" to 28.0,
+                    "retireAge" to 55.0,
+                    "expense" to 60_000.0,
+                    "inflation" to 6.0,
+                    "rate" to 12.0
+                )
             ),
             SavedScenario(
                 id = "preset_tax",
                 route = "income_tax",
                 title = "FY26 Tax Check",
                 summary = "₹18 L CTC · New vs Old",
-                resultFormatted = "₹1.51 L"
+                resultFormatted = "₹1.51 L",
+                inputs = mapOf("income" to 1_800_000.0, "deductions" to 250_000.0)
             )
         )
     }

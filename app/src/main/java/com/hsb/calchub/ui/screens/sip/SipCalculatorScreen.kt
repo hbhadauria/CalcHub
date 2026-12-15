@@ -138,6 +138,11 @@ fun SipCalculatorScreen(onBackClick: () -> Unit) {
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val currentInputs = mapOf(
+        "monthly" to monthlyInvestment,
+        "rate" to expectedReturnRate,
+        "years" to timePeriodYears
+    )
 
     val saveToVault: () -> Unit = {
         userDataRepository.saveScenario(
@@ -150,7 +155,8 @@ fun SipCalculatorScreen(onBackClick: () -> Unit) {
                     timePeriodYears.roundToInt(),
                     String.format(Locale.US, "%.1f", expectedReturnRate)
                 ),
-                resultFormatted = compactTotal
+                resultFormatted = compactTotal,
+                inputs = currentInputs
             )
         )
         scope.launch {
@@ -192,11 +198,7 @@ fun SipCalculatorScreen(onBackClick: () -> Unit) {
         learnMetrics = totalValue to estimatedReturns,
         verdictHeadline = verdictHeadline,
         verdictCardData = verdictCardData,
-        chainInputs = mapOf(
-            "monthly" to monthlyInvestment,
-            "rate" to expectedReturnRate,
-            "years" to timePeriodYears
-        )
+        chainInputs = currentInputs
     ) {
         ResultCard(
             investedAmount = investedAmount,

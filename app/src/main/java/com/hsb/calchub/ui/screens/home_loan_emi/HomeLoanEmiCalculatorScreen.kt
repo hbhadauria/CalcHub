@@ -143,6 +143,11 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val currentInputs = mapOf(
+        "principal" to loanAmount,
+        "rate" to interestRate,
+        "years" to tenureYears
+    )
 
     val saveToVault: () -> Unit = {
         userDataRepository.saveScenario(
@@ -155,7 +160,8 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
                     String.format(Locale.US, "%.1f", interestRate),
                     yearsInt
                 ),
-                resultFormatted = resources.getString(R.string.format_per_month, inrFormat.format(emi))
+                resultFormatted = resources.getString(R.string.format_per_month, inrFormat.format(emi)),
+                inputs = currentInputs
             )
         )
         scope.launch {
@@ -173,11 +179,7 @@ fun HomeLoanEmiCalculatorScreen(onBackClick: () -> Unit) {
         learnMetrics = emi to displayedInterest,
         verdictHeadline = verdictHeadline,
         verdictCardData = verdictCardData,
-        chainInputs = mapOf(
-            "principal" to loanAmount,
-            "rate" to interestRate,
-            "years" to tenureYears
-        )
+        chainInputs = currentInputs
     ) {
         val tokens = LocalCalcHubTokens.current
         val standardLabel = stringResource(HomeLoanPlanMode.STANDARD.labelRes)

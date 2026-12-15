@@ -110,6 +110,7 @@ fun CalculatorScaffold(
     onSaveScenario: (() -> Unit)? = null,
     shareSummary: String? = null,
     verdictCardData: VerdictCardData? = null,
+    saveInputs: Map<String, Double> = emptyMap(),
     content: @Composable (PaddingValues) -> Unit
 ) {
     val appContainer = LocalAppContainer.current
@@ -178,7 +179,8 @@ fun CalculatorScaffold(
                     summary = resolvedSubtitle,
                     resultFormatted = meta.sampleValue.ifBlank {
                         resources.getString(R.string.scaffold_saved_status)
-                    }
+                    },
+                    inputs = saveInputs
                 )
             )
             scope.launch {
@@ -263,7 +265,8 @@ fun CalculatorScrollScaffold(
         subtitle = subtitle,
         onSaveScenario = onSaveScenario,
         shareSummary = shareSummary,
-        verdictCardData = verdictCardData
+        verdictCardData = verdictCardData,
+        saveInputs = chainInputs
     ) { innerPadding ->
         Column(
             modifier = Modifier

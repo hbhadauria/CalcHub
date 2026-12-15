@@ -581,6 +581,7 @@ private fun ToolsVaultSection(
 ) {
     val appContainer = LocalAppContainer.current
     val userDataRepository = appContainer.userDataRepository
+    val learnSessionStore = appContainer.learnSessionStore
     val tokens = LocalCalcHubTokens.current
 
     val scenarios by userDataRepository.savedScenarios.collectAsStateWithLifecycle()
@@ -653,7 +654,12 @@ private fun ToolsVaultSection(
             items(scenarios, key = { it.id }) { scenario ->
                 VaultScenarioCard(
                     scenario = scenario,
-                    onOpen = { onCalculatorClick(scenario.route) },
+                    onOpen = {
+                        if (scenario.inputs.isNotEmpty()) {
+                            learnSessionStore.launchPreset(scenario.route, scenario.inputs)
+                        }
+                        onCalculatorClick(scenario.route)
+                    },
                     onDelete = { userDataRepository.removeScenario(scenario.id) }
                 )
             }
