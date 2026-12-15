@@ -7,9 +7,7 @@
 # CalcHub
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Platform](https://img.shields.io/badge/Platform-Android-brightgreen.svg)](https://www.android.com)
 [![Unit Tests](https://github.com/hbhadauria/CalcHub/actions/workflows/unit-test.yml/badge.svg)](https://github.com/hbhadauria/CalcHub/actions/workflows/unit-test.yml)
-[![Build Bundle](https://github.com/hbhadauria/CalcHub/actions/workflows/build-bundle.yml/badge.svg)](https://github.com/hbhadauria/CalcHub/actions/workflows/build-bundle.yml)
 [![CodeQL](https://github.com/hbhadauria/CalcHub/actions/workflows/codeql.yml/badge.svg)](https://github.com/hbhadauria/CalcHub/actions/workflows/codeql.yml)
 [![codecov](https://codecov.io/gh/hbhadauria/CalcHub/branch/main/graph/badge.svg)](https://codecov.io/gh/hbhadauria/CalcHub)
 [![Release](https://img.shields.io/github/v/release/hbhadauria/CalcHub)](https://github.com/hbhadauria/CalcHub/releases/latest)
