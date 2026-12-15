@@ -6,6 +6,7 @@ All notable changes to CalcHub will be documented in this file.
 
 ### Changed
 - **About Disclaimer**: Clarified independent educational disclaimer text in the app
+- **Calculator Test Coverage**: Expanded shared cross-platform test coverage across all 42 calculators
 
 ### Fixed
 - **Resource Cleanup**: Improved image resource cleanup when exporting share cards
