@@ -11,6 +11,7 @@ All notable changes to CalcHub will be documented in this file.
 - **About Disclaimer**: Clarified independent educational disclaimer text in the app
 - **Calculator Test Coverage**: Expanded shared cross-platform test coverage across all 42 calculators
 - **Saved Scenarios**: Saved calculator runs now remember and restore input parameters locally
+- **Scroll Summary & Ledger Theme**: Added a compact pinned result strip while scrolling calculators and refined Ledger Paper color contrast
 
 ### Fixed
 - **Resource Cleanup**: Improved image resource cleanup when exporting share cards

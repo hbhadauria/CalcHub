@@ -4,6 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +35,7 @@ import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -39,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +62,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -268,30 +277,90 @@ fun CalculatorScrollScaffold(
         verdictCardData = verdictCardData,
         saveInputs = chainInputs
     ) { innerPadding ->
+        val scrollState = rememberScrollState()
+        val showPinnedVerdict by remember(verdictCardData) {
+            derivedStateOf { verdictCardData != null && scrollState.value > 180 }
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .imePadding()
-                .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(verticalSpacing)
         ) {
-            ActiveMissionHudBanner(
-                calculatorId = calculatorId,
-                metrics = learnMetrics,
-                onBackToLearn = onBackClick
-            )
-            if (!verdictHeadline.isNullOrBlank()) {
-                VerdictHeadlineBanner(headline = verdictHeadline)
+            AnimatedVisibility(
+                visible = showPinnedVerdict,
+                enter = expandVertically(tween(180)) + fadeIn(tween(180)),
+                exit = shrinkVertically(tween(150)) + fadeOut(tween(150))
+            ) {
+                verdictCardData?.let { PinnedVerdictStrip(data = it) }
             }
-            content()
-            NextLogicalStepsSection(
-                calculatorId = calculatorId,
-                chainInputs = chainInputs
-            )
-            InlineAhaInsightCard(calculatorId = calculatorId)
-            Spacer(modifier = Modifier.height(bottomSpacerHeight))
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .verticalScroll(scrollState),
+                verticalArrangement = Arrangement.spacedBy(verticalSpacing)
+            ) {
+                ActiveMissionHudBanner(
+                    calculatorId = calculatorId,
+                    metrics = learnMetrics,
+                    onBackToLearn = onBackClick
+                )
+                if (!verdictHeadline.isNullOrBlank()) {
+                    VerdictHeadlineBanner(headline = verdictHeadline)
+                }
+                content()
+                NextLogicalStepsSection(
+                    calculatorId = calculatorId,
+                    chainInputs = chainInputs
+                )
+                InlineAhaInsightCard(calculatorId = calculatorId)
+                Spacer(modifier = Modifier.height(bottomSpacerHeight))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PinnedVerdictStrip(data: VerdictCardData) {
+    val tokens = LocalCalcHubTokens.current
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = tokens.surfaceToolbar
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = data.primaryLabel.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = tokens.inkMuted
+                    )
+                    Text(
+                        text = data.verdictHeadline,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = tokens.inkSecondary
+                    )
+                }
+                Text(
+                    text = data.primaryValue,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = tokens.accentPrimary
+                )
+            }
+            HorizontalDivider(color = tokens.cardBorder)
         }
     }
 }
